@@ -94,8 +94,14 @@ test('Empty periods disable report export and renderer failure restores the cont
   assert.throws(()=>b.w.FeedbackDemoReport.build(b.project({current:['2027-01-01','2027-01-31'],comparison:null})),/No feedback/);
   b.dom.window.close();
 });
-test('Reused renderer is byte-identical and report modules introduce no network, persistence or private paths',()=>{
-  assert.equal(crypto.createHash('sha256').update(read('executive-report-pdf.js')).digest('hex'),'7cd94c7fe33df2e1be2c713b525245362357d89db627e4cedaf484c00066d86f');
+test('Default report PDF is byte-identical and report modules introduce no network, persistence or private paths',()=>{
+  const b=browser();
+  try {
+    const model=b.w.FeedbackDemoReport.build(b.project({current:null,comparison:null}),{generatedAt:'2026-10-06T00:00:00Z'});
+    const pdf=b.w.ExecutiveReportPdf.renderExecutiveReportPdf(model);
+    // PDF bytes from the approved renderer and adapter before V2 integration.
+    assert.equal(crypto.createHash('sha256').update(pdf.bytes).digest('hex'),'d85830cdd44a163aaf6d72005d7378b26dd4777bce49f8473009172f118b7c2a');
+  } finally { b.dom.window.close(); }
   for(const file of ['executive-report-pdf.js','executive-report-adapter.js']){
     assert.ok(!/\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|localStorage|sessionStorage|indexedDB|\/Users\/|localhost|https?:\/\//.test(read(file)),file);
   }

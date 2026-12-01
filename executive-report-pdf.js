@@ -196,13 +196,43 @@
         if (d.drivers.length) { heading('Migration-Driving Experiences'); paragraph(d.drivers.map(x => `${x.name} (${x.count})`).join('  |  ')); }
         // Journeys
         start('Journey Opportunities');
-        if (!model.journeys.length) paragraph('No journey maps were generated for this analysis. Generate journeys in the app before exporting to include them here.');
+        const journeysV2 = model.journeysV2 || [];
+        if (!model.journeys.length && !journeysV2.length) paragraph('No journey maps were generated for this analysis. Generate journeys in the app before exporting to include them here.');
         for (const journey of model.journeys) {
             ensure(115, 'Journey Opportunities'); sub(journey.name);
             paragraph(`Current-state journey: ${journey.journey}. ${journey.goal || ''}`, { size: 9, after: 2 });
             paragraph(`Stages with feedback: ${journey.stages.map(s => `${s.name} (${s.count}; ${s.highEffort || 0} high effort, ${s.highPriority || 0} high priority)`).join(', ') || 'None identified'}`, { size: 9, after: 2 });
             if (journey.proposedAction) paragraph(`Proposed focus: ${journey.proposedAction}`, { size: 9, ink: blue });
             if (journey.evidence[0]) quote(journey.evidence[0], true);
+        }
+        for (const [index, journey] of journeysV2.entries()) {
+            if (index || model.journeys.length) start('Journey Opportunities');
+            heading(journey.name);
+            paragraph(`${journey.period} | Authored synthetic V2 journey evidence. Separate from main-analysis feedback totals.`,
+                { size: 9, ink: neutral });
+            paragraph(journey.overview.join(' '), { size: 9 });
+            function section(label, rows) {
+                const options = { size: 9, lineHeight: 12, after: 3 };
+                const height = rows.reduce((total, row) => total + wrap(row, CONTENT, options.size).length * options.lineHeight + options.after, 28);
+                ensure(height, `${journey.name} (continued)`);
+                sub(label);
+                for (const row of rows) paragraph(row, options);
+                y += 6;
+            }
+            section('Reference Stages and Sentiment', [
+                ...journey.stages, 'Index: -1 to +1. Reference stages describe a framework for varied journey paths.',
+            ]);
+            section('Leading Observed Friction and Outcomes', journey.friction);
+            if (journey.improvement) {
+                const { action, qualification, quote, recordId, sourceLabel } = journey.improvement;
+                section('Primary Improvement Opportunity', [
+                    `Proposed improvement: ${action}`, qualification, `"${quote}"`, `${sourceLabel} | Evidence ID: ${recordId}`,
+                ]);
+            } else {
+                section('Primary Improvement Opportunity', ['No opportunity qualified in the selected period.']);
+            }
+            section('Operational Implications', journey.operations);
+            if (journey.financial) section('Hypothetical Financial Scenario', journey.financial);
         }
         // Language
         start('How Customers Describe Experiences');

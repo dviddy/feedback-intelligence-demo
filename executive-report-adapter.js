@@ -1,6 +1,77 @@
 /* Format existing public projections for the shared local PDF renderer; no analysis or classification. */
 (function (root) {
-  function build(data, { currentLabel = 'All Data', comparison = null, journeys = [], journeyRecords = [], coverage = null, generatedAt = new Date() } = {}) {
+  const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
+  const decimal = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+  const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+  const scenarioAmount = (amount, format) => amount > 0 && amount < 0.005
+    ? `<${format.format(0.01)}` : format.format(amount);
+  const count = metric => metric.availability === 'available' ? decimal.format(metric.value) : 'Unavailable';
+  function ratio(metric, units) {
+    const { numerator, denominator } = metric.membership;
+    return metric.availability === 'available'
+      ? `${percent.format(metric.value)} (${numerator.memberIds.length} of ${denominator.memberIds.length} ${units})`
+      : 'Unavailable';
+  }
+
+  function journeySection({ journey, period, opportunity, scenario }) {
+    const { population, outcomes, assistance, attempts, channelChanges, timeToResolution } = journey;
+    const stages = journey.stages.map(stage => {
+      const metric = stage.sentimentIndex;
+      const index = metric.availability !== 'available' ? 'Unavailable'
+        : `${decimal.format(metric.value)}${metric.displayQualification.status === 'qualified' ? '' : ' (limited evidence)'}`;
+      return `${stage.referenceStage.name}: ${index} (n = ${metric.coverage.validCount}; ${metric.coverage.missingCount} missing)`;
+    });
+    const friction = [
+      ['High effort', journey.frictionRankings.highEffortCount, stage => stage.highEffortShare],
+      ['Negative sentiment', journey.frictionRankings.negativeSentimentCount, stage => stage.sentiment.buckets.negative.share],
+    ].map(([label, rankings, metricFor]) => {
+      const leaders = rankings.filter(row => row.rank === 1);
+      if (!leaders.length) return `${label}: Unavailable`;
+      if (leaders[0].metric.value === 0) return `${label}: No observations at a reference stage`;
+      const details = leaders.map(({ stageId }) => {
+        const stage = journey.stages.find(row => row.referenceStage.stageId === stageId);
+        return `${stage.referenceStage.name} ${ratio(metricFor(stage), 'classified interactions')}`;
+      });
+      return `${label}${leaders.length > 1 ? ' (tie)' : ''}: ${details.join('; ')}`;
+    });
+    const notable = journey.outcomeIntersections.objectiveAchievedIssueUnresolved;
+    if (notable.availability === 'available' && notable.value > 0) {
+      friction.push(`Objective achieved while issue remained unresolved: ${count(notable)} of ${count(population.episodes)} journeys.`);
+    }
+    const capture = metric => `${metric.coverage.capture.complete.count} of ${count(population.episodes)} journeys with complete capture`;
+    const median = timeToResolution.median;
+    const { timedResolvedEpisodeCount, knownResolvedEpisodeCount } = median.coverage;
+    const operations = [
+      `Journeys with recorded assistance: ${count(assistance.assistedEpisodes)}; distinct contacts: ${count(assistance.distinctContacts)}; additional contacts: ${count(assistance.additionalContacts)}. Contact coverage: ${capture(assistance.assistedEpisodes)}.`,
+      `Recorded repeat attempts: ${count(attempts.repeated)}. ${attempts.repeated.unavailabilityReason === 'unsupported' ? 'Attempt tracking does not apply.' : `Attempt coverage: ${capture(attempts.repeated)}.`}`,
+      `Recorded channel changes: ${count(channelChanges.count)}; ${channelChanges.count.coverage.knownAdjacentPairs} eligible adjacent interaction pairs.`,
+      `Median elapsed resolution time: ${median.availability === 'available' ? `${decimal.format(median.value / 60000)} min` : 'Unavailable'} (${timedResolvedEpisodeCount} of ${knownResolvedEpisodeCount} resolved journeys with usable timestamps). Elapsed time uses the recorded journey start and supported resolution.`,
+    ];
+    const recommendation = opportunity?.recommendation;
+    const source = opportunity?.observations[0].sources[0];
+    const { results, assumptions } = scenario;
+    return {
+      name: journey.name, period,
+      overview: [
+        `${count(population.episodes)} member journeys; ${count(population.interactions)} recorded interactions.`,
+        `High effort: ${ratio(journey.highEffortShare, 'classified interactions')}.`,
+        `Objective achievement: ${ratio(outcomes.objectiveCompletion.buckets.achieved.share, 'known outcomes')}. Issue resolution: ${ratio(outcomes.issueResolution.buckets.resolved.share, 'known outcomes')}.`,
+      ],
+      stages, friction, operations,
+      improvement: recommendation ? {
+        action: recommendation.proposedImprovement,
+        qualification: `${opportunity.evidenceScope === 'recurring' ? 'Recurring evidence supports a hypothesis' : 'Limited evidence from one member journey'}. Root cause requires validation. Support: ${opportunity.evidenceStrength.supportingJourneyCount} journeys, ${opportunity.evidenceStrength.supportingObservationCount} observations. Suggested owner: ${recommendation.suggestedBusinessOwner}.`,
+        quote: source.quote, recordId: source.recordId, sourceLabel: source.sourceLabel,
+      } : null,
+      financial: results ? [
+        `User-entered assumptions: ${Number(assumptions.monthlyVolume)} eligible contacts per month, USD ${Number(assumptions.costPerContact)} per contact, ${Number(assumptions.reductionPercent)}% hypothetical reduction.`,
+        `Potentially avoided contacts: ${scenarioAmount(results.monthlyContacts, decimal)} monthly; ${scenarioAmount(results.annualContacts, decimal)} annual. Hypothetical gross cost avoidance: ${scenarioAmount(results.monthlyGross, currency)} monthly; ${scenarioAmount(results.annualGross, currency)} annual (USD).`,
+        'Annualization assumes constant monthly volume, cost and reduction. Implementation costs are excluded. Realized savings are not guaranteed.',
+      ] : null,
+    };
+  }
+
+  function build(data, { currentLabel = 'All Data', comparison = null, journeys = [], journeysV2 = [], journeyRecords = [], coverage = null, generatedAt = new Date() } = {}) {
     if (!data.summary.total) throw new Error('No feedback in the selected period. Choose a period with records.');
     const byId = new Map([...data.records, ...journeyRecords].map(row => [row.id, row]));
     const evidence = ids => ids.map(id => byId.get(id)).filter(Boolean).map(row => ({ record: row.id, quote: row.text,
@@ -54,8 +125,13 @@
         experienceConcentration:data.established.slice(0,5).map(row=>({name:row.name,count:row.count})),categories:[]},
       topTrends,trendMovement:{periods:data.comparisonAvailable?{current:period(data.scope.current),comparison:period(data.scope.comparison)}:null,items:movementItems},
       classificationTotals:classification(data),emergingExperiences:{status:'ready',items:emerging},digitalAssisted:migration(data),
-      journeys:journeyItems,recurringLanguage:language,evidence:appendix,
-      methodology:'Synthetic demo. All content is precomputed synthetic feedback; no institution data or live analysis is included. Metrics, rankings, classifications and evidence are the existing selected-period public projections. Emerging Experiences remain provisional. Needs More Evidence is unavailable because assignments are absent, not a zero. Date comparisons are descriptive. Journey evidence comes from a separate 150-record authored synthetic fixture and never changes analysis totals. Reports are generated locally without API requests. Metrics describe feedback records, not all members or interactions.'};
+      journeys:journeyItems,journeysV2:journeysV2.map(journeySection),recurringLanguage:language,evidence:appendix,
+      methodology:(journeysV2.length ? 'Synthetic demo. Feedback content is precomputed and synthetic; no institution data or live analysis is included. '
+        : 'Synthetic demo. All content is precomputed synthetic feedback; no institution data or live analysis is included. ')
+        + 'Metrics, rankings, classifications and evidence are the existing selected-period public projections. Emerging Experiences remain provisional. Needs More Evidence is unavailable because assignments are absent, not a zero. Date comparisons are descriptive. '
+        + (journeysV2.length ? 'Generated V2 journeys use separately authored synthetic evidence and never change analysis totals. Main-analysis metrics describe feedback records. Journey metrics describe eligible synthetic journeys or recorded interactions. Any financial scenarios use user-entered assumptions. '
+          : 'Journey evidence comes from a separate 150-record authored synthetic fixture and never changes analysis totals. ')
+        + 'Reports are generated locally without API requests.' + (journeysV2.length ? '' : ' Metrics describe feedback records, not all members or interactions.')};
   }
   const api = { build };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FeedbackDemoReport = api;

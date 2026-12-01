@@ -11,7 +11,7 @@ A static executive product preview using **1,200 entirely synthetic, precomputed
 - **Needs More Evidence is unavailable:** the dataset contains no validated assignments for this category. No count is invented.
 - Date presets end at the latest synthetic date. Inclusive custom ranges and optional, non-overlapping comparisons update the dashboard and its evidence. Movement is descriptive, not a statistical significance or resolution claim.
 - Digital → Assisted describes explicit assisted-contact relationships in eligible digital-friction comments, not all members or causal migration. Recurring Language uses curated exact wording supported by at least three selected-period comments.
-- Journey Mapping presents five authored friction opportunities with evidence. The dataset does not establish individual journey sequences, owners, validated solutions or outcomes.
+- Journey Mapping shows evidence-linked synthetic journeys for five supported experiences, alongside a separate Experience Friction Maps library.
 
 Evidence loads 20 comments at a time and is rendered as text. The site uses only bundled static assets; its Content Security Policy blocks connections, external scripts, forms and embedded objects. No runtime library is required.
 
@@ -27,6 +27,10 @@ npm test
 The deterministic synthetic fixture generator is available through `npm run generate`; it changes `data/demo-data.js`. The current 1,200-record dataset has been retained unchanged.
 
 ## Synthetic journey evidence
+
+Journey Mapping uses V2 by default. V2 links authored synthetic episodes and interactions, applies reporting-period evidence cutoffs, and keeps journey counts separate from the 1,200-record main analysis. Improvement opportunities are evidence-qualified proposals. Financial scenarios use user-entered assumptions and are never stored or transmitted. Generated journeys can appear in the locally produced Executive Report.
+
+For the explicit V1 fallback, open `?journeyVersion=1#journey-mapping`. The original V1 evidence and rules are described below.
 
 `data/journey-provenance.js` contains 150 newly authored synthetic journey-stage records for five existing pain points. It is separate from the retained 1,200-record analysis: journey records never change dashboard totals, experience rankings or original comments. `journey-model.js` filters these records by the selected period and enables a journey only when every ordered stage has at least three supporting records.
 
