@@ -283,15 +283,14 @@ function renderMovementSignals() {
 }
 
 function installToggles() {
-  for (const button of document.querySelectorAll('.module-toggle, #feedbackToggle')) button.addEventListener('click', () => {
+  for (const button of document.querySelectorAll('.module-toggle')) button.addEventListener('click', () => {
     const panel = document.getElementById(button.getAttribute('aria-controls'));
     const expanded = button.getAttribute('aria-expanded') === 'true';
     button.setAttribute('aria-expanded', String(!expanded));
     panel.hidden = expanded;
     button.textContent = expanded ? button.dataset.closed : button.dataset.open;
-    if (!expanded && panel.id === 'feedbackPanel' && !panel.dataset.loaded) { showFeedback(); panel.dataset.loaded = 'true'; }
   });
-  for (const button of document.querySelectorAll('.module-toggle, #feedbackToggle')) {
+  for (const button of document.querySelectorAll('.module-toggle')) {
     button.dataset.closed = button.textContent;
     button.dataset.open = button.textContent.replace(/^Explore/, 'Hide').replace(/^View/, 'Hide');
   }
@@ -908,13 +907,86 @@ function setJourneys() {
   if (preview) add(legacy, el('p', 'Friction maps summarize feedback patterns across experience stages.', 'row-meta'));
   add(legacy, choices, target); add(panel, legacy);
 }
-let feedbackShown = 0;
+const feedbackForm = document.getElementById('feedbackFilters');
+const feedbackSearch = document.getElementById('feedbackSearch');
+const feedbackSort = document.getElementById('feedbackSort');
+const feedbackFilters = [...feedbackForm.querySelectorAll('[data-feedback-field]')];
+const feedbackList = document.getElementById('feedbackList');
+const previousFeedback = document.getElementById('previousFeedback');
+const nextFeedback = document.getElementById('nextFeedback');
+const feedbackPageSize = 25;
+const feedbackPriority = new Map([['High', 3], ['Medium', 2], ['Low', 1]]);
+const sentimentTones = new Map([['Positive', 'green'], ['Negative', 'rose']]);
+const severityTones = new Map([['Low', 'green'], ['Medium', 'amber'], ['High', 'rose']]);
+let feedbackPage = 0;
+
+function feedbackValue(record, field) {
+  const value = record[field];
+  return value == null || value === '' ? (field === 'trend' ? 'Ungrouped feedback' : 'Not recorded') : String(value);
+}
+function syncFeedbackFilters() {
+  for (const select of feedbackFilters) {
+    const field = select.dataset.feedbackField;
+    const selected = select.value;
+    const values = [...new Set(records.map(record => feedbackValue(record, field)))].sort((a, b) => a.localeCompare(b));
+    select.replaceChildren(new Option('All', ''), ...values.map(value => new Option(value, value)));
+    select.value = values.includes(selected) ? selected : '';
+  }
+}
+function detailedFeedbackCard(record) {
+  const card = el('article', undefined, 'feedback-card detailed-feedback-card');
+  card.dataset.recordId = record.id;
+  const heading = el('header', undefined, 'feedback-record-heading');
+  const date = record.date ? el('time', record.date) : el('span', 'Date not recorded');
+  if (record.date) date.dateTime = record.date;
+  add(heading, el('h3', feedbackValue(record, 'trend')), date);
+  const classifications = el('ul', undefined, 'feedback-classifications');
+  for (const [field, label] of [['sentiment', 'Sentiment'], ['effort', 'Effort'], ['priority', 'Priority']]) {
+    const value = feedbackValue(record, field);
+    const item = el('li', `${label}: ${value}`);
+    const tones = field === 'sentiment' ? sentimentTones : severityTones;
+    item.dataset.tone = tones.get(value) || 'slate';
+    add(classifications, item);
+  }
+  const metadata = el('div', undefined, 'feedback-record-meta');
+  for (const [field, label] of [['touchpoint', 'Touchpoint'], ['source', 'Feedback source'], ['id', 'Record ID']])
+    add(metadata, el('span', `${label}: ${feedbackValue(record, field)}`));
+  return add(card, heading, el('p', record.text, 'feedback-comment'), classifications, metadata);
+}
 function showFeedback() {
-  const list = document.getElementById('feedbackList');
-  for (const record of records.slice(feedbackShown, feedbackShown + 20)) add(list, feedbackCard(record));
-  feedbackShown = Math.min(feedbackShown + 20, records.length);
-  document.getElementById('feedbackCount').textContent = `Showing ${feedbackShown} of ${records.length} synthetic feedback records`;
-  document.getElementById('moreFeedback').hidden = feedbackShown >= records.length;
+  const terms = feedbackSearch.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const filters = feedbackFilters.filter(select => select.value);
+  const searchFields = ['text', 'id', 'trend', 'touchpoint', 'source'];
+  const matches = records.filter(record => {
+    if (!filters.every(select => feedbackValue(record, select.dataset.feedbackField) === select.value)) return false;
+    const searchable = searchFields.map(field => feedbackValue(record, field).toLowerCase());
+    return terms.every(term => searchable.some(value => value.includes(term)));
+  });
+  const sort = feedbackSort.value;
+  matches.sort((a, b) => {
+    const priority = sort === 'priority' ? (feedbackPriority.get(b.priority) || 0) - (feedbackPriority.get(a.priority) || 0) : 0;
+    const date = String(a.date || '').localeCompare(String(b.date || ''));
+    return priority || (sort === 'oldest' ? date : -date) || a.id.localeCompare(b.id);
+  });
+
+  const start = feedbackPage * feedbackPageSize;
+  const pages = Math.ceil(matches.length / feedbackPageSize);
+  feedbackList.replaceChildren(...matches.slice(start, start + feedbackPageSize).map(detailedFeedbackCard));
+  if (!matches.length) add(feedbackList, el('p', records.length ? 'No feedback matches your search or filters.' :
+    'No feedback is available in the selected period.', 'empty-state'));
+  document.getElementById('feedbackCount').textContent = `${format(matches.length)} matching ${matches.length === 1 ? 'record' : 'records'} · ${format(records.length)} total in the selected period`;
+  document.getElementById('feedbackPagination').hidden = pages < 2;
+  document.getElementById('feedbackPage').textContent = `Page ${feedbackPage + 1} of ${pages}`;
+  previousFeedback.disabled = feedbackPage === 0;
+  nextFeedback.disabled = feedbackPage + 1 >= pages;
+}
+function resetFeedbackPage() {
+  feedbackPage = 0;
+  showFeedback();
+}
+function clearFeedbackFilters() {
+  feedbackSearch.value = '';
+  for (const select of feedbackFilters) select.value = '';
 }
 function chartRow(label, value, max, onSelect, options = {}) {
   const button = el('button', undefined, 'chart-row');
@@ -1082,23 +1154,22 @@ function renderMigrationVisual(canvas) {
   add(panels, originPanel, destinationPanel);
   add(canvas, panels);
 }
-function languageRow(theme, headingTag) {
+function languageRow(theme) {
   const row = el('article', undefined, 'language-row');
-  if (headingTag === 'h3') row.dataset.kind = theme.kind;
+  row.dataset.kind = theme.kind;
   const heading = el('div', undefined, 'language-heading');
   const count = el('strong', `${theme.count} supporting comments`, 'language-count');
-  if (headingTag === 'h3') count.replaceChildren(el('span', theme.count, 'theme-support-count'), ' supporting comments');
-  add(heading, el(headingTag, theme.name), count);
+  count.replaceChildren(el('span', theme.count, 'theme-support-count'), ' supporting comments');
+  add(heading, el('h3', theme.name), count);
   add(row, heading, el('p', `${theme.domain || 'Outside controlled taxonomy'} · ${theme.kind}`, 'language-meta'));
   const common = el('div', undefined, 'language-common');
-  if (headingTag !== 'h3') add(common, el('span', 'Common language', 'language-label'));
   if (!theme.phrases.length) add(common, el('span', 'No dominant repeated phrase', 'language-empty'));
   else {
     const chips = el('div', undefined, 'language-chips');
     for (const phrase of theme.phrases) {
       const button = el('button', `“${phrase.phrase}” · ${phrase.count}`, 'language-phrase');
       button.type = 'button';
-      if (headingTag === 'h3') button.replaceChildren(el('span', `“${phrase.phrase}”`), el('span', ` · ${phrase.count}`, 'phrase-count'));
+      button.replaceChildren(el('span', `“${phrase.phrase}”`), el('span', ` · ${phrase.count}`, 'phrase-count'));
       button.setAttribute('aria-label', `View ${phrase.count} comments containing ${phrase.phrase} within ${theme.name}`);
       button.addEventListener('click', () => openEvidence(`“${phrase.phrase}”`, oneGroup(phrase.recordIds,
         `${currentContext()} · exact wording within ${theme.name}`), button));
@@ -1112,24 +1183,23 @@ function languageRow(theme, headingTag) {
 }
 function renderRecurringLanguage(canvas) {
   const themes = data.recurringLanguage;
-  const headingTag = canvas.id === 'visualCanvas' ? 'h3' : 'h4';
   add(canvas, el('p', 'Exact repeated wording within Established and Emerging experiences. Each phrase needs three distinct selected-period comments; counts may overlap.', 'chart-note'));
   if (!themes.length) { add(canvas, el('p', 'No recurring language meets the three-comment threshold in this period.', 'empty-state')); return; }
   const list = el('div', undefined, 'language-list');
   for (const theme of themes.slice(0, 6)) {
-    const row = languageRow(theme, headingTag);
-    if (canvas.id === 'visualCanvas') row.classList.toggle('language-leader', theme === themes[0]);
+    const row = languageRow(theme);
+    row.classList.toggle('language-leader', theme === themes[0]);
     add(list, row);
   }
   add(canvas, list);
-  const remainder = el('div', undefined, 'language-list'); remainder.id = canvas.id === 'languageCanvas' ? 'remainingWorkspaceLanguage' : 'remainingLanguage'; remainder.hidden = true;
+  const remainder = el('div', undefined, 'language-list'); remainder.id = 'remainingLanguage'; remainder.hidden = true;
   if (themes.length > 6) {
-    const moreLabel = canvas.id === 'visualCanvas' ? 'View all recurring themes' : 'View all recurring language';
+    const moreLabel = 'View all recurring themes';
     const more = el('button', moreLabel, 'chart-more');
     more.type = 'button'; more.setAttribute('aria-expanded', 'false'); more.setAttribute('aria-controls', remainder.id);
     more.addEventListener('click', () => {
       remainder.hidden = !remainder.hidden; more.setAttribute('aria-expanded', String(!remainder.hidden));
-      if (!remainder.hidden && !remainder.dataset.loaded) { for (const theme of themes.slice(6)) add(remainder, languageRow(theme, headingTag)); remainder.dataset.loaded = 'true'; }
+      if (!remainder.hidden && !remainder.dataset.loaded) { for (const theme of themes.slice(6)) add(remainder, languageRow(theme)); remainder.dataset.loaded = 'true'; }
       more.textContent = remainder.hidden ? moreLabel : 'Show top 6 only';
     });
     add(canvas, more, remainder);
@@ -1245,15 +1315,22 @@ function renderVisual(name) {
 // Workspace navigation changes visibility only; intelligence and local view state stay in place.
 const dateControls = document.querySelector('.date-controls');
 const workspaceViews = new Map([...document.querySelectorAll('[data-workspace-view]')].map(view => [view.dataset.workspaceView, view]));
-const legacyWorkspaces = { summaryHeading:'executive-summary', visualHeading:'visual-intelligence', intelligenceHeading:'experience-intelligence', journeySectionHeading:'journey-mapping', feedbackHeading:'detailed-feedback', aboutHeading:'about', languageHeading:'recurring-language' };
+const legacyWorkspaces = { summaryHeading:'executive-summary', visualHeading:'visual-intelligence', intelligenceHeading:'experience-intelligence', journeySectionHeading:'journey-mapping', feedbackHeading:'detailed-feedback', aboutHeading:'about' };
 let activeWorkspace = null;
-function workspaceFromHash() {
+const recurringThemesRoute = 'visual-intelligence/recurring-themes';
+function workspaceRouteFromHash() {
   const hash = window.location.hash.slice(1);
-  return workspaceViews.has(hash) ? hash : Object.hasOwn(legacyWorkspaces, hash) ? legacyWorkspaces[hash] : 'executive-summary';
+  if (hash === 'recurring-language' || hash === 'languageHeading' || hash === recurringThemesRoute)
+    return recurringThemesRoute;
+  if (workspaceViews.has(hash)) return hash;
+  return Object.hasOwn(legacyWorkspaces, hash) ? legacyWorkspaces[hash] : null;
 }
-function renderLanguageWorkspace() {
-  const canvas = document.getElementById('languageCanvas');
-  canvas.replaceChildren(); renderRecurringLanguage(canvas); canvas.dataset.loaded = 'true';
+function restoreWorkspaceRoute(route, force = false) {
+  const showThemes = route === recurringThemesRoute;
+  const key = showThemes ? 'visual-intelligence' : route;
+  if (window.location.hash !== '#' + route) window.history.replaceState(null, '', '#' + route);
+  if (showThemes && document.getElementById('visualCanvas').dataset.view !== 'phrases') renderVisual('phrases');
+  if (force || key !== activeWorkspace) activateWorkspace(key);
 }
 function activateWorkspace(key, focus = true) {
   if (!workspaceViews.has(key)) key = 'executive-summary';
@@ -1283,12 +1360,7 @@ function activateWorkspace(key, focus = true) {
     const toggle = document.querySelector('[aria-controls="journeyPanel"]');
     toggle.setAttribute('aria-expanded', 'true'); toggle.textContent = 'Hide journeys';
   }
-  if (key === 'recurring-language' && !document.getElementById('languageCanvas').dataset.loaded) renderLanguageWorkspace();
-  if (key === 'detailed-feedback' && !document.getElementById('feedbackPanel').dataset.loaded) {
-    showFeedback(); document.getElementById('feedbackPanel').dataset.loaded = 'true';
-    document.getElementById('feedbackPanel').hidden = false;
-    const toggle = document.getElementById('feedbackToggle'); toggle.setAttribute('aria-expanded', 'true'); toggle.textContent = 'Hide feedback';
-  }
+  if (key === 'detailed-feedback' && changed) showFeedback();
   if (focus && !results.hidden) {
     const heading = document.getElementById(workspaceViews.get(key).getAttribute('aria-labelledby'));
     heading.focus({preventScroll:true});
@@ -1296,9 +1368,11 @@ function activateWorkspace(key, focus = true) {
   }
 }
 function navigateWorkspace(key) {
-  if (window.location.hash !== '#' + key) window.history.pushState(null, '', '#' + key);
+  const route = key === 'visual-intelligence' && document.getElementById('visualCanvas').dataset.view === 'phrases'
+    ? recurringThemesRoute : key;
+  if (window.location.hash !== '#' + route) window.history.pushState(null, '', '#' + route);
   if (document.getElementById('resultsExperience').hidden) document.getElementById('loadDemoButton').click();
-  else activateWorkspace(key);
+  else restoreWorkspaceRoute(route, true);
 }
 document.querySelector('.skip-link').addEventListener('click', event => {
   event.preventDefault(); document.getElementById('main').focus({preventScroll:true});
@@ -1310,9 +1384,10 @@ document.addEventListener('click', event => {
   event.preventDefault(); navigateWorkspace(link.dataset.workspace);
 });
 function restoreWorkspace() {
-  if (document.getElementById('resultsExperience').hidden) return;
-  const key = workspaceFromHash();
-  if (key !== activeWorkspace) activateWorkspace(key);
+  const route = workspaceRouteFromHash();
+  if (document.getElementById('resultsExperience').hidden) {
+    if (route) document.getElementById('loadDemoButton').click();
+  } else restoreWorkspaceRoute(route || 'executive-summary');
 }
 window.addEventListener('hashchange', restoreWorkspace);
 window.addEventListener('popstate', restoreWorkspace);
@@ -1321,7 +1396,13 @@ document.getElementById('journeySectionHeading').addEventListener('focus', () =>
 });
 function setVisuals() {
   for (const button of document.querySelectorAll('[data-visual]'))
-    button.addEventListener('click', () => renderVisual(button.dataset.visual));
+    button.addEventListener('click', () => {
+      renderVisual(button.dataset.visual);
+      if (activeWorkspace === 'visual-intelligence') {
+        const route = button.dataset.visual === 'phrases' ? recurringThemesRoute : 'visual-intelligence';
+        window.history.replaceState(null, '', '#' + route);
+      }
+    });
   renderVisual('sentiment');
 }
 function refreshPeriod() {
@@ -1331,19 +1412,19 @@ function refreshPeriod() {
   data = presentation.project(fixture, languageConfig, scope); records = data.records;
   document.getElementById('downloadReportButton').disabled = !data.summary.total;
   closeEvidence(false);
-  for (const id of ['summaryMetrics', 'distribution', 'trendsPanel', 'movementPanel', 'emergingPanel', 'migrationPanel', 'needsPanel', 'journeyPanel', 'feedbackList'])
+  for (const id of ['summaryMetrics', 'distribution', 'trendsPanel', 'movementPanel', 'emergingPanel', 'migrationPanel', 'needsPanel', 'journeyPanel'])
     document.getElementById(id).replaceChildren();
-  feedbackShown = 0; document.getElementById('feedbackCount').textContent = '';
-  delete document.getElementById('feedbackPanel').dataset.loaded;
+  feedbackPage = 0;
+  syncFeedbackFilters();
   setSummary(); setTrends(); setMovement(); setEmerging(); setMigration(); setNeedsEvidence(); setJourneys(); renderVisual(activeVisual);
-  if (!document.getElementById('feedbackPanel').hidden) { showFeedback(); document.getElementById('feedbackPanel').dataset.loaded = 'true'; }
+  if (activeWorkspace === 'detailed-feedback') showFeedback();
+  else feedbackList.replaceChildren();
   document.getElementById('activePeriod').textContent = dateLabel(scope.current);
   document.getElementById('workspacePeriod').textContent = dateLabel(scope.current);
   document.getElementById('intelligenceCurrentPeriod').textContent =
     `Current: ${dateLabel(scope.current)} · ${format(data.periodTotals.current)} analyzed`;
   document.getElementById('intelligencePreviousPeriod').textContent = scope.comparison ?
     `Previous: ${dateLabel(scope.comparison)} · ${format(data.periodTotals.comparison)} analyzed` : 'Comparison is off';
-  if (document.getElementById('languageCanvas').dataset.loaded) renderLanguageWorkspace();
   renderSummaryExperiences();
   document.getElementById('activeTotal').textContent = `${format(records.length)} analyzed feedback records`;
   const datedCount = fixture.records.filter(row => {
@@ -1379,7 +1460,23 @@ document.getElementById('periodForm').addEventListener('submit', event => {
 document.getElementById('periodPreset').value = '90';
 document.getElementById('compareEnabled').checked = true;
 configureDates(); refreshPeriod(); setVisuals(); installToggles();
-document.getElementById('moreFeedback').addEventListener('click', showFeedback);
+feedbackForm.addEventListener('submit', event => event.preventDefault());
+feedbackSearch.addEventListener('input', resetFeedbackPage);
+feedbackForm.addEventListener('change', event => {
+  if (event.target.matches('select')) resetFeedbackPage();
+});
+document.getElementById('clearFeedbackFilters').addEventListener('click', () => {
+  clearFeedbackFilters();
+  resetFeedbackPage();
+});
+for (const [button, step] of [[previousFeedback, -1], [nextFeedback, 1]]) {
+  button.addEventListener('click', () => {
+    feedbackPage += step;
+    showFeedback();
+    feedbackList.scrollIntoView?.({block: 'start'});
+    if (button.disabled) (step === 1 ? previousFeedback : nextFeedback).focus({preventScroll: true});
+  });
+}
 document.getElementById('moreEvidence').addEventListener('click', showEvidenceBatch);
 document.getElementById('closeEvidence').addEventListener('click', () => closeEvidence());
 const startExperience = document.getElementById('startExperience');
@@ -1388,20 +1485,20 @@ document.getElementById('loadDemoButton').addEventListener('click', () => {
   startExperience.hidden = true;
   resultsExperience.hidden = false;
   document.documentElement.scrollTop = 0;
-  const key = workspaceFromHash();
-  window.history.replaceState(null, '', '#' + key);
-  activateWorkspace(key);
+  restoreWorkspaceRoute(workspaceRouteFromHash() || 'executive-summary', true);
 });
 document.getElementById('newAnalysisButton').addEventListener('click', () => {
   activateWorkspace('executive-summary', false);
   window.history.replaceState(null, '', window.location.pathname + window.location.search);
   closeEvidence(false);
-  for (const button of document.querySelectorAll('.module-toggle, #feedbackToggle')) {
+  for (const button of document.querySelectorAll('.module-toggle')) {
     button.setAttribute('aria-expanded', 'false');
     button.textContent = button.dataset.closed;
     document.getElementById(button.getAttribute('aria-controls')).hidden = true;
   }
   for (const details of resultsExperience.querySelectorAll('details')) details.open = false;
+  clearFeedbackFilters();
+  feedbackSort.value = 'newest';
   scope = defaultScope();
   document.getElementById('periodPreset').value = '90';
   document.getElementById('compareEnabled').checked = true;
@@ -1415,10 +1512,6 @@ document.getElementById('newAnalysisButton').addEventListener('click', () => {
   allTrendsButton.textContent = 'View all recurring experiences';
   document.getElementById('journeyDisplay').replaceChildren();
   for (const button of document.querySelectorAll('.journey-choice')) button.setAttribute('aria-pressed', 'false');
-  const feedbackPanel = document.getElementById('feedbackPanel');
-  delete feedbackPanel.dataset.loaded;
-  document.getElementById('feedbackList').replaceChildren();
-  feedbackShown = 0;
   document.getElementById('feedbackCount').textContent = '';
   renderVisual('sentiment');
   resultsExperience.hidden = true;
@@ -1456,4 +1549,4 @@ document.getElementById('downloadReportButton').addEventListener('click', () => 
 });
 
 // Known workspace links restore the static demo on refresh without storage or requests.
-if (workspaceViews.has(window.location.hash.slice(1)) || Object.hasOwn(legacyWorkspaces, window.location.hash.slice(1))) document.getElementById('loadDemoButton').click();
+if (workspaceRouteFromHash()) document.getElementById('loadDemoButton').click();

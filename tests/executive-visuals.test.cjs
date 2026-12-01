@@ -321,15 +321,12 @@ test('Digital-assisted panels feature dynamic leaders and retain complete origin
   b.w.close();
 });
 
-test('Recurring Themes keeps exact ordered phrases and isolated standalone workspace markup',()=>{
+test('Recurring Themes keeps exact ordered phrases in its Visual Intelligence tab',()=>{
   const b=app(),{d}=b;
-  b.nav('recurring-language');
-  const standalone=d.getElementById('languageCanvas').innerHTML;
   b.nav('visual-intelligence');
   d.querySelector('[data-visual="phrases"]').click();
   assert.equal(d.querySelectorAll('.visual-nav button').length,5);
   assert.equal(d.getElementById('visualViewHeading').textContent,'Recurring Themes');
-  assert.equal(d.getElementById('languageCanvas').innerHTML,standalone);
   const p=b.project();
   const rows=[...d.querySelectorAll('#visualCanvas .language-row')];
   assert.equal(rows.length,6);

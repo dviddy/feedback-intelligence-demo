@@ -109,12 +109,12 @@ test('start experience is the initial view, demo load reveals results, and New A
   assert.match(document.getElementById('summaryMetrics').textContent, /1,200/);
   assert.equal(document.getElementById('visualCanvas').textContent.includes('Sentiment Mix'), true);
   assert.equal(document.getElementById('trendsPanel').hidden, true);
-  assert.equal(document.getElementById('feedbackPanel').hidden, true);
-  document.getElementById('feedbackToggle').click();
+  assert.equal(document.querySelector('[data-workspace-view="detailed-feedback"]').hidden, true);
+  document.querySelector('.section-nav [data-workspace="detailed-feedback"]').click();
   document.getElementById('newAnalysisButton').click();
   assert.equal(start.hidden, false);
   assert.equal(results.hidden, true);
-  assert.equal(document.getElementById('feedbackPanel').hidden, true);
+  assert.equal(document.querySelector('[data-workspace-view="detailed-feedback"]').hidden, true);
   assert.equal(document.querySelectorAll('#feedbackList .feedback-card').length, 0);
   document.getElementById('loadDemoButton').click();
   assert.equal(results.hidden, false);
@@ -268,10 +268,11 @@ test('demo renders compact executive modules and interactions without API calls'
   document.querySelector('#journeyHeading + p + button').click();
   document.querySelector('.journey-choice').click();
   assert.ok(document.getElementById('journeyDisplay').textContent.includes('Supporting evidence'));
-  document.getElementById('feedbackToggle').click();
-  assert.equal(document.querySelectorAll('#feedbackList .feedback-card').length, 20);
-  document.getElementById('moreFeedback').click();
-  assert.equal(document.querySelectorAll('#feedbackList .feedback-card').length, 40);
+  document.querySelector('.section-nav [data-workspace="detailed-feedback"]').click();
+  assert.equal(document.querySelectorAll('#feedbackList .feedback-card').length, 25);
+  document.getElementById('nextFeedback').click();
+  assert.equal(document.querySelectorAll('#feedbackList .feedback-card').length, 25);
+  assert.match(document.getElementById('feedbackPage').textContent, /^Page 2 /);
   assert.deepEqual(requests, []);
   assert.ok(!/Infinity|NaN/.test(document.body.textContent));
   dom.window.close();
@@ -482,7 +483,7 @@ test('movement, migration and phrase selections preserve their evidence basis', 
   assert.equal(document.querySelector('[data-visual="sentiment"]').getAttribute('aria-pressed'), 'true');
   dom.window.close();
 });
-test('existing trend, emerging, journey and detailed feedback share exact record cards', () => {
+test('existing trend, emerging, journey and detailed feedback preserve the same original comments and record IDs', () => {
   const { dom, document } = browser();
   const trendsToggle = document.querySelector('[aria-controls="trendsPanel"]');
   trendsToggle.click();
@@ -499,11 +500,14 @@ test('existing trend, emerging, journey and detailed feedback share exact record
   document.querySelector('#journeyDisplay .evidence-action').click();
   const evidenceCard = document.querySelector('#evidenceList .feedback-card');
   const id = evidenceCard.querySelector('h3').textContent;
-  document.getElementById('feedbackToggle').click();
-  const detailedCard = [...document.querySelectorAll('#feedbackList .feedback-card')].find(card => card.querySelector('h3').textContent === id);
-  assert.ok(detailedCard);
-  assert.equal(detailedCard.textContent, evidenceCard.textContent);
-  assert.equal(document.querySelectorAll('#feedbackList .feedback-card').length, 20);
+  document.querySelector('.section-nav [data-workspace="detailed-feedback"]').click();
+  const search = document.getElementById('feedbackSearch');
+  search.value = id;
+  search.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  const detailedCard = document.querySelector('#feedbackList .feedback-card');
+  assert.equal(detailedCard.dataset.recordId, id);
+  assert.equal(detailedCard.querySelector('.feedback-comment').textContent, evidenceCard.querySelector('p:not(.row-meta)').textContent);
+  assert.equal(document.querySelectorAll('#feedbackList .feedback-card').length, 1);
   dom.window.close();
 });
 test('interactive charts use native buttons, explicit labels and visible focus styling', () => {

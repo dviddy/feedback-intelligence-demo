@@ -5,7 +5,7 @@ const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const scripts = ['data/demo-data.js','data/recurring-language.js','presentation.js','data/journey-provenance.js','journey-model.js','executive-report-pdf.js','executive-report-adapter.js','demo.js'];
-const keys = ['executive-summary','visual-intelligence','experience-intelligence','journey-mapping','recurring-language','detailed-feedback','about'];
+const keys = ['executive-summary','visual-intelligence','experience-intelligence','journey-mapping','detailed-feedback','about'];
 function app(hash = '') {
   const dom = new JSDOM(read('index.html'), {url:'https://dviddy.github.io/feedback-intelligence-demo/' + hash, runScripts:'outside-only', pretendToBeVisual:true});
   const d = dom.window.document;
@@ -21,15 +21,12 @@ function app(hash = '') {
   const change = (id,value) => { d.getElementById(id).value=value;d.getElementById(id).dispatchEvent(new dom.window.Event('change')); };
   return {dom,d,nav,visible,change};
 }
-test('Seven independent workspaces expose exactly one primary view and one active navigation item', () => {
+test('Six independent workspaces expose exactly one primary view and one active navigation item', () => {
   const {dom,d,nav,visible} = app();
   assert.equal(d.querySelector('.section-nav a').textContent,'Executive Summary');
   assert.equal(d.querySelector('.section-nav .sidebar-home'),null);
   assert.equal(d.querySelector('.brand-home strong').textContent,'Feedback Intelligence');
-  const themes=d.querySelector('.section-nav [data-workspace="recurring-language"]');
-  assert.equal(themes.textContent,'Recurring Themes');
-  assert.equal(themes.getAttribute('href'),'#recurring-language');
-  assert.equal(d.getElementById('languageHeading').textContent,'Recurring Themes');
+  assert.deepEqual([...d.querySelectorAll('.section-nav [data-workspace]')].map(link=>link.dataset.workspace),keys);
   assert.equal(d.querySelector('[data-visual="phrases"]').textContent,'Recurring Themes');
   for (const key of keys) {
     nav(key);assert.deepEqual(visible(),[key]); assert.equal(dom.window.location.hash,'#'+key);
@@ -43,6 +40,14 @@ test('Seven independent workspaces expose exactly one primary view and one activ
 test('Direct canonical and legacy hashes restore the requested workspace, with safe unknown-hash fallback', () => {
   for (const [hash,key] of [...keys.map(k=>['#'+k,k]),['#summaryHeading','executive-summary'],['#visualHeading','visual-intelligence'],['#intelligenceHeading','experience-intelligence'],['#journeySectionHeading','journey-mapping'],['#feedbackHeading','detailed-feedback'],['#aboutHeading','about'],['#unknown','executive-summary'],['#constructor','executive-summary']]) {
     const {dom,d,visible} = app(hash);assert.deepEqual(visible(),[key]);assert.equal(d.getElementById('resultsExperience').hidden,false);assert.equal(dom.window.location.hash,'#'+key);dom.window.close();
+  }
+  for (const hash of ['#recurring-language','#languageHeading','#visual-intelligence/recurring-themes']) {
+    const {dom,d,visible}=app(hash);
+    assert.deepEqual(visible(),['visual-intelligence']);
+    assert.equal(dom.window.location.hash,'#visual-intelligence/recurring-themes');
+    assert.equal(d.querySelector('[data-visual="phrases"]').getAttribute('aria-pressed'),'true');
+    assert.equal(d.querySelector('.section-nav [aria-current]').dataset.workspace,'visual-intelligence');
+    dom.window.close();
   }
 });
 test('Browser Back and Forward restore the single active workspace without creating history entries', async () => {
@@ -65,17 +70,17 @@ test('Applied period, comparison and unsubmitted date edits persist across every
 test('Visual tabs, custom journey selections, generated maps and feedback pagination survive navigation',()=>{
   const {dom,d,nav}=app();nav('visual-intelligence');d.querySelector('[data-visual="movement"]').click();const visual=d.getElementById('visualCanvas').firstChild;
   nav('journey-mapping');d.querySelectorAll('.journey-modes button')[2].click();d.querySelector('[data-experience="Password Reset Failure"] input').click();d.querySelector('.pain-point-generate').click();const map=d.querySelector('.member-journey');
-  nav('detailed-feedback');d.getElementById('moreFeedback').click();const count=d.getElementById('feedbackCount').textContent;
-  nav('recurring-language');nav('about');nav('journey-mapping');assert.equal(d.querySelector('.member-journey'),map);assert.equal(d.querySelector('[data-experience="Password Reset Failure"] input').checked,true);assert.equal(d.querySelectorAll('.journey-modes button')[2].getAttribute('aria-pressed'),'true');
-  nav('visual-intelligence');assert.equal(d.getElementById('visualCanvas').firstChild,visual);assert.equal(d.querySelector('[data-visual="movement"]').getAttribute('aria-pressed'),'true');nav('detailed-feedback');assert.equal(d.getElementById('feedbackCount').textContent,count);assert.match(count,/40 of 1200/);dom.window.close();
+  nav('detailed-feedback');d.getElementById('nextFeedback').click();const page=d.getElementById('feedbackPage').textContent;
+  nav('about');nav('journey-mapping');assert.equal(d.querySelector('.member-journey'),map);assert.equal(d.querySelector('[data-experience="Password Reset Failure"] input').checked,true);assert.equal(d.querySelectorAll('.journey-modes button')[2].getAttribute('aria-pressed'),'true');
+  nav('visual-intelligence');assert.equal(d.getElementById('visualCanvas').firstChild,visual);assert.equal(d.querySelector('[data-visual="movement"]').getAttribute('aria-pressed'),'true');nav('detailed-feedback');assert.equal(d.getElementById('feedbackPage').textContent,page);assert.match(page,/^Page 2 of 48$/);dom.window.close();
 });
-test('Standalone recurring wording has exact evidence, unique IDs, retained expansion and current date scope',()=>{
-  const {dom,d,nav,change}=app();nav('visual-intelligence');d.querySelector('[data-visual="phrases"]').click();nav('recurring-language');
-  const phrase=d.querySelector('#languageCanvas .language-phrase');phrase.click();const ids=[...d.querySelectorAll('#evidenceList h3')].map(n=>n.textContent);assert.equal(ids.length,6);assert.equal(new Set(ids).size,6);assert.match(d.getElementById('evidenceContext').textContent,/exact wording within Login Failure/);
+test('Recurring Themes deep link has exact evidence, unique IDs, retained expansion and current date scope',()=>{
+  const {dom,d,nav,change}=app('#recurring-language');
+  const phrase=d.querySelector('#visualCanvas .language-phrase');phrase.click();const ids=[...d.querySelectorAll('#evidenceList h3')].map(n=>n.textContent);assert.equal(ids.length,6);assert.equal(new Set(ids).size,6);assert.match(d.getElementById('evidenceContext').textContent,/exact wording within Login Failure/);
   d.getElementById('closeEvidence').click();assert.equal(d.activeElement,phrase);
-  d.querySelector('#languageCanvas .chart-more').click();const expanded=d.querySelector('#remainingWorkspaceLanguage');assert.equal(expanded.hidden,false);nav('about');assert.equal(d.getElementById('evidencePanel').hidden,true);nav('recurring-language');assert.equal(d.querySelector('#remainingWorkspaceLanguage'),expanded);assert.equal(expanded.hidden,false);
+  d.querySelector('#visualCanvas .chart-more').click();const expanded=d.querySelector('#remainingLanguage');assert.equal(expanded.hidden,false);nav('about');assert.equal(d.getElementById('evidencePanel').hidden,true);nav('visual-intelligence');assert.equal(d.querySelector('#remainingLanguage'),expanded);assert.equal(expanded.hidden,false);
   const idsInDom=[...d.querySelectorAll('[id]')].map(n=>n.id);assert.equal(new Set(idsInDom).size,idsInDom.length);
-  change('periodPreset','30');d.getElementById('periodForm').dispatchEvent(new dom.window.Event('submit',{cancelable:true}));const currentPhrase=d.querySelector('#languageCanvas .language-phrase');if(currentPhrase){currentPhrase.click();assert.ok([...d.querySelectorAll('#evidenceList h3')].every(n=>dom.window.FEEDBACK_DEMO_DATA.records.find(r=>r.id===n.textContent).date>='2026-09-01'));}dom.window.close();
+  change('periodPreset','30');d.getElementById('periodForm').dispatchEvent(new dom.window.Event('submit',{cancelable:true}));const currentPhrase=d.querySelector('#visualCanvas .language-phrase');if(currentPhrase){currentPhrase.click();assert.ok([...d.querySelectorAll('#evidenceList h3')].every(n=>dom.window.FEEDBACK_DEMO_DATA.records.find(r=>r.id===n.textContent).date>='2026-09-01'));}dom.window.close();
 });
 test('Report remains global and includes generated journeys while another workspace is active',()=>{
   const {dom,d,nav}=app();nav('journey-mapping');d.querySelector('.pain-point-generate').click();nav('about');let captured;

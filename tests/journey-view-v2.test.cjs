@@ -94,13 +94,13 @@ test('the hosted default and old V2 link load V2 while the explicit legacy link 
   }
 });
 
-test('the public URL starts at the launch page and all seven workspaces open with V2 enabled', async t => {
+test('the public URL starts at the launch page and all six workspaces open with V2 enabled', async t => {
   const state = await app(t, { url: base });
   const { d } = state;
   assert.equal(d.getElementById('startExperience').hidden, false);
   d.getElementById('loadDemoButton').click();
   const keys = ['executive-summary', 'visual-intelligence', 'experience-intelligence', 'journey-mapping',
-    'recurring-language', 'detailed-feedback', 'about'];
+    'detailed-feedback', 'about'];
   for (const key of keys) {
     state.nav(key);
     assert.deepEqual([...d.querySelectorAll('[data-workspace-view]:not([hidden])')].map(view => view.dataset.workspaceView), [key]);

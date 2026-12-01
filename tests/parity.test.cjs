@@ -179,10 +179,11 @@ test('Every projected evidence population remains in current period except label
 test('Date changes clear prior drilldowns, replace detailed pagination and reset journey selection', () => {
   const { dom, d, custom } = browser();
   d.querySelector('#trendsPanel .evidence-action').click();
-  d.getElementById('feedbackToggle').click(); d.getElementById('moreFeedback').click();
+  d.querySelector('.section-nav [data-workspace="detailed-feedback"]').click();
+  d.getElementById('nextFeedback').click();
   custom('2026-09-01', '2026-09-30');
   assert.equal(d.getElementById('evidencePanel').hidden, true); assert.equal(d.getElementById('evidenceList').children.length, 0);
-  assert.equal(d.querySelectorAll('#feedbackList .feedback-card').length, 20);
+  assert.equal(d.querySelectorAll('#feedbackList .feedback-card').length, 25);
   assert.ok([...d.querySelectorAll('#feedbackList .feedback-card')].every(card => card.textContent.includes('2026-09-')));
   assert.equal(d.getElementById('journeyDisplay').children.length, 0);
   d.querySelector('[data-visual="phrases"]').click();
@@ -241,8 +242,11 @@ test('New Analysis resets date scope and reloads the default comparison', () => 
 test('Safe text rendering treats malicious synthetic comment text as text', () => {
   const payload = '<img src=x onerror="alert(1)"><script>alert(2)</script>';
   const { dom, d } = browser(data => { data.records[0].text = payload; });
-  d.getElementById('feedbackToggle').click();
-  assert.ok(d.querySelector('#feedbackList .feedback-card').textContent.includes(payload));
+  d.querySelector('.section-nav [data-workspace="detailed-feedback"]').click();
+  const search = d.getElementById('feedbackSearch');
+  search.value = 'DEMO-0001';
+  search.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  assert.equal(d.querySelector('#feedbackList .feedback-comment').textContent, payload);
   assert.equal(d.querySelectorAll('#feedbackList img, #feedbackList script').length, 0);
   dom.window.close();
 });
@@ -579,23 +583,28 @@ test('Journey stage drilldown contains only authored records for its selected pa
   dom.window.close();
 });
 
-test('Section navigation opens recurring language and exposes the synthetic methodology', () => {
+test('Visual Intelligence navigation opens recurring themes and exposes the synthetic methodology', () => {
   const { dom, d, requests } = browser();
-  const recurring = d.querySelector('[data-section-visual="phrases"]');
+  const recurring = d.querySelector('.section-nav [data-workspace="visual-intelligence"]');
   recurring.click();
   assert.equal(d.getElementById('visualPanel').hidden, false);
-  assert.equal(d.querySelector('[data-workspace-view="recurring-language"]').hidden, false);
-  assert.equal(d.querySelector('.visual-section').hidden, true);
-  assert.ok(d.querySelectorAll('#languageCanvas .language-row').length > 0);
+  assert.equal(d.querySelector('.visual-section').hidden, false);
+  d.querySelector('[data-visual="phrases"]').click();
+  assert.ok(d.querySelectorAll('#visualCanvas .language-row').length > 0);
   assert.equal(recurring.getAttribute('aria-current'), 'location');
   const about = d.querySelector('.section-nav a[href="#about"]');
   about.click();
   assert.equal(about.getAttribute('aria-current'), 'location');
   assert.equal(recurring.hasAttribute('aria-current'), false);
   const methodology = d.querySelector('[aria-labelledby="aboutHeading"]');
-  assert.match(methodology.textContent, /1,200 precomputed synthetic feedback records/);
-  assert.match(methodology.textContent, /150 authored synthetic stage records/);
-  assert.match(methodology.textContent, /do not change analysis totals or rankings/);
+  assert.deepEqual(
+    [...methodology.querySelectorAll('.about-inventory > div')].map(item =>
+      [item.querySelector('dt').textContent, item.querySelector('dd').textContent]),
+    [['Synthetic feedback records', '1,200'], ['Linked synthetic member journeys', '120'], ['Recorded journey interactions', '454']],
+  );
+  assert.match(methodology.textContent, /independent of the selected reporting period/);
+  assert.match(methodology.textContent, /legacy V1 view uses authored synthetic stage evidence/);
+  assert.match(methodology.textContent, /does not change analysis totals or rankings/);
   assert.match(methodology.textContent, /no live analysis requests/);
   assert.deepEqual(requests, []);
   dom.window.close();
@@ -690,4 +699,137 @@ test('Compact map headers and on-demand stage insights retain exact separate pai
     }
   }
   assert.deepEqual(requests, []); dom.window.close();
+});
+
+function detailedFeedback(t, mutate) {
+  const app = browser(mutate);
+  const { dom, d } = app;
+  t.after(() => dom.window.close());
+  const get = id => d.getElementById(id);
+  d.querySelector('.section-nav [data-workspace="detailed-feedback"]').click();
+  const cards = () => [...d.querySelectorAll('#feedbackList .feedback-card')];
+  const visibleIds = () => cards().map(card => card.dataset.recordId);
+  const search = value => {
+    get('feedbackSearch').value = value;
+    get('feedbackSearch').dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+  };
+  const filter = (field, value) => {
+    const select = d.querySelector(`[data-feedback-field="${field}"]`);
+    select.value = value;
+    select.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+  };
+  const sort = value => {
+    get('feedbackSort').value = value;
+    get('feedbackSort').dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+  };
+  return { ...app, get, cards, visibleIds, search, filter, sort };
+}
+
+test('Detailed Feedback searches original text, ID, experience, touchpoint and source', t => {
+  const token = 'Unmistakable feedback marker';
+  const { search, visibleIds } = detailedFeedback(t, data => { data.records[0].text = token; });
+  for (const field of ['id', 'trend', 'touchpoint', 'source']) {
+    const term = fixture.records[0][field];
+    search(term.toUpperCase() + ' DEMO-0001');
+    assert.deepEqual(visibleIds(), ['DEMO-0001']);
+  }
+  search('  UNMISTAKABLE marker ');
+  assert.deepEqual(visibleIds(), ['DEMO-0001']);
+  search('Login Failure Online Banking Survey Response');
+  assert.ok(visibleIds().length > 1);
+});
+
+test('Detailed Feedback applies all filters and search together and clears them', t => {
+  const { get, visibleIds, search, filter } = detailedFeedback(t);
+  const fields = ['sentiment', 'effort', 'priority', 'trend', 'touchpoint', 'source'];
+  search('DEMO-');
+  for (const field of fields) filter(field, fixture.records[0][field]);
+  const expected = fixture.records.filter(row => fields.every(field => row[field] === fixture.records[0][field]));
+  assert.ok(expected.length > 0 && expected.length <= 25);
+  assert.deepEqual(visibleIds().sort(), [...ids(expected)].sort());
+  assert.match(get('feedbackCount').textContent, new RegExp(`^${expected.length} matching record.* · 1,200 total`));
+  search('DEMO-1200');
+  assert.deepEqual(visibleIds(), []);
+  get('clearFeedbackFilters').click();
+  assert.equal(get('feedbackSearch').value, '');
+  assert.equal(visibleIds().length, 25);
+  assert.match(get('feedbackCount').textContent, /^1,200 matching/);
+});
+
+test('Detailed Feedback sorts by date or priority with deterministic ties', t => {
+  const { sort, visibleIds } = detailedFeedback(t);
+  const newest = (a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id);
+  const oldest = (a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id);
+  const priority = { High: 3, Medium: 2, Low: 1 };
+  assert.deepEqual(visibleIds(), ids([...fixture.records].sort(newest).slice(0, 25)));
+  sort('oldest');
+  assert.deepEqual(visibleIds(), ids([...fixture.records].sort(oldest).slice(0, 25)));
+  sort('priority');
+  assert.deepEqual(visibleIds(), ids([...fixture.records].sort((a, b) =>
+    priority[b.priority] - priority[a.priority] || newest(a, b)).slice(0, 25)));
+});
+
+test('Detailed Feedback paginates 25 comments at a time and resets on controls', t => {
+  const { get, visibleIds, search, filter, sort, custom } = detailedFeedback(t);
+  custom('2026-09-01', '2026-09-12');
+  const first = visibleIds();
+  assert.equal(first.length, 25);
+  assert.equal(get('previousFeedback').disabled, true);
+  get('nextFeedback').click();
+  assert.equal(visibleIds().length, 25);
+  assert.ok(visibleIds().every(id => !first.includes(id)));
+  while (!get('nextFeedback').disabled) get('nextFeedback').click();
+  assert.equal(visibleIds().length, fixture.records.filter(row => inPeriod(row, ['2026-09-01', '2026-09-12'])).length % 25 || 25);
+  while (!get('previousFeedback').disabled) get('previousFeedback').click();
+  assert.deepEqual(visibleIds(), first);
+  for (const update of [() => search('demo-'), () => filter('sentiment', 'Negative'), () => sort('oldest')]) {
+    assert.equal(get('nextFeedback').disabled, false);
+    get('nextFeedback').click();
+    assert.equal(get('previousFeedback').disabled, false);
+    update();
+    assert.equal(get('previousFeedback').disabled, true);
+  }
+});
+
+test('Detailed Feedback distinguishes no matches from an empty reporting period', t => {
+  const { get, search, custom } = detailedFeedback(t);
+  search('no-such-record-ever');
+  assert.match(get('feedbackList').textContent, /No feedback matches/);
+  assert.match(get('feedbackCount').textContent, /^0 matching records · 1,200 total/);
+  assert.equal(get('feedbackPagination').hidden, true);
+  custom('2026-01-01', '2026-01-31');
+  assert.match(get('feedbackList').textContent, /No feedback is available in the selected period/);
+  assert.match(get('feedbackCount').textContent, /^0 matching records · 0 total/);
+});
+
+test('Detailed Feedback date changes refresh options, exclude journey evidence and reset pagination', t => {
+  const { d, get, custom, search, visibleIds } = detailedFeedback(t, data => {
+    data.records[0].source = 'April-only feedback source';
+  });
+  const sources = d.querySelector('[data-feedback-field="source"]');
+  assert.ok([...sources.options].some(option => option.value === 'April-only feedback source'));
+  search('demo-');
+  get('nextFeedback').click();
+  custom('2026-09-01', '2026-09-30');
+  assert.equal(get('previousFeedback').disabled, true);
+  assert.equal(get('feedbackSearch').value, 'demo-');
+  assert.ok(![...sources.options].some(option => option.value === 'April-only feedback source'));
+  const september = fixture.records.filter(row => inPeriod(row, ['2026-09-01', '2026-09-30']));
+  assert.match(get('feedbackCount').textContent, new RegExp(`^${september.length} matching records · ${september.length} total`));
+  assert.ok(visibleIds().every(id => september.some(row => row.id === id)));
+});
+
+test('Detailed Feedback preserves exact multiline comments and unknown or missing classifications', t => {
+  const text = "  The original comment says <exactly this>.\nAnother line with  two spaces.  ";
+  const { cards, search } = detailedFeedback(t, data => {
+    Object.assign(data.records[0], { text, sentiment: 'Unknown', effort: null, priority: 'High' });
+  });
+  search('DEMO-0001');
+  const [card] = cards();
+  assert.equal(card.querySelector('h3').textContent, fixture.records[0].trend);
+  assert.equal(card.querySelector('.feedback-comment').textContent, text);
+  assert.deepEqual([...card.querySelectorAll('.feedback-classifications li')].map(item => [item.textContent, item.dataset.tone]),
+    [['Sentiment: Unknown', 'slate'], ['Effort: Not recorded', 'slate'], ['Priority: High', 'rose']]);
+  assert.match(card.querySelector('.feedback-record-meta').textContent, /Record ID: DEMO-0001/);
+  assert.equal(card.querySelector('.feedback-status'), null);
 });
