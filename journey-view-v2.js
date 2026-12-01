@@ -686,7 +686,7 @@
         observationsByRecord: new Map([...observationsByRecord].map(([id, rows]) => [id, [...rows.values()]])),
       };
       return openControl(opportunity.recommendation.proposedImprovement, () => [group],
-        [node('span', 'View supporting evidence')], 'journey-v2-link journey-v2-opportunity-evidence', passages, summary);
+        [node('span', 'View Supporting Evidence')], 'journey-v2-link journey-v2-opportunity-evidence', passages, summary);
     }
     return { panel, close, control, sources, opportunitySources, open, bind, activeTrigger: () => trigger };
   }
@@ -1417,6 +1417,16 @@
   const noOpportunity = 'Additional evidence is needed to identify a supported improvement opportunity.';
   const elapsedMinutes = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
+  function impactSummary(title, description) {
+    const summary = node('summary', undefined, 'journey-v2-impact-summary');
+    const copy = node('span');
+    copy.append(node('strong', title), node('span', description, 'journey-v2-impact-description'));
+    const chevron = node('span', undefined, 'journey-v2-impact-chevron');
+    chevron.setAttribute('aria-hidden', 'true');
+    summary.append(copy, chevron);
+    return summary;
+  }
+
   function operationalImplications(journey, evidence) {
     const { assistance, attempts, channelChanges, handoffs, timeToResolution } = journey;
     const { median } = timeToResolution;
@@ -1462,7 +1472,7 @@
       measure('Explicit cross-channel handoffs', handoffs.crossChannel),
       measure('Journeys with recorded resolution', timeToResolution.knownResolvedEpisodes),
     );
-    disclosure.append(node('summary', 'Operational implications'),
+    disclosure.append(impactSummary('Member Service Impact', 'Explore member contacts, repeat attempts and service resolution.'),
       node('p', 'Counts reflect recorded activity. Elapsed time uses the recorded journey start and supported resolution.', 'journey-v2-note'),
       primary, secondary);
     return disclosure;
@@ -1541,7 +1551,7 @@
       status.classList.toggle('journey-v2-scenario-announcement', Boolean(results));
     }
 
-    disclosure.append(node('summary', 'Explore potential financial impact'),
+    disclosure.append(impactSummary('Financial Impact Scenario', 'Explore potential cost avoidance using your own assumptions.'),
       node('p', 'Hypothetical scenario using your assumptions. Enter the monthly volume of assisted contacts eligible for the scenario.',
         'journey-v2-note'), fields, reset, status, resultsList,
       node('p', 'Gross cost avoidance is hypothetical. Realized savings may differ, and implementation costs are excluded. Annual estimates assume constant monthly contact volume, cost per contact and reduction. Proposed improvements do not guarantee the entered reduction.',
@@ -1568,19 +1578,27 @@
       const qualificationText = `${qualification} · Root cause requires validation.`;
       const item = node('div', undefined, 'journey-v2-opportunity');
       item.dataset.opportunityId = opportunity.id;
+      // The engine exposes a stable opportunity ID and intervention, but no separate title.
+      const topic = opportunity.id.split('.').at(-1).replaceAll('-', ' ');
+      const action = recommendation.proposedImprovement.split(' ')[0];
       item.append(node('p', 'Proposed improvement', 'journey-v2-opportunity-label'),
-        node('h6', recommendation.proposedImprovement, 'journey-v2-opportunity-title'));
+        node('h6', `${action} ${topic}`, 'journey-v2-opportunity-title'),
+        node('p', recommendation.proposedImprovement, 'journey-v2-opportunity-intervention'));
       const quote = opportunity.observations[0].sources[0];
       const quotation = node('figure', undefined, 'journey-v2-opportunity-source');
       quotation.append(node('blockquote', `“${quote.quote}”`),
         node('figcaption', quote.diagnosticStatus ? `${quote.sourceLabel} · ${displayLabel(quote.diagnosticStatus)}` : quote.sourceLabel));
-      item.append(quotation, node('p', support, 'journey-v2-opportunity-support'),
-        node('p', qualificationText, 'journey-v2-note'),
-        node('p', `Suggested owner · ${recommendation.suggestedBusinessOwner}`, 'journey-v2-note'),
-        evidence.opportunitySources(opportunity, `${support}. ${qualificationText}`));
+      const metadata = node('dl', undefined, 'journey-v2-opportunity-metadata');
+      const evidenceCounts = node('div');
+      evidenceCounts.append(node('dt', 'Supporting evidence'), node('dd', support));
+      const owner = node('div');
+      owner.append(node('dt', 'Suggested owner'), node('dd', recommendation.suggestedBusinessOwner));
+      metadata.append(evidenceCounts, owner);
+      item.append(quotation, metadata, node('p', qualificationText, 'journey-v2-note'));
 
+      const actions = node('div', undefined, 'journey-v2-opportunity-actions');
       const details = node('details', undefined, 'journey-v2-opportunity-details');
-      details.append(node('summary', 'Recommendation details'));
+      details.append(node('summary', 'Recommendation Details'));
       details.append(node('h6', 'Potential contributing factor'), node('p', potentialContributingFactor.statement));
       if (opportunity.limitation) details.append(node('p', opportunity.limitation, 'journey-v2-note'));
       details.append(node('h6', 'Suggested stakeholders'), node('p', recommendation.suggestedStakeholders.join(', ')));
@@ -1592,7 +1610,8 @@
         list.append(...items.map(item => node('li', item)));
         details.append(node('h6', label), list);
       }
-      item.append(details);
+      actions.append(evidence.opportunitySources(opportunity, `${support}. ${qualificationText}`), details);
+      item.append(actions);
       return item;
     }
 

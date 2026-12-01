@@ -1397,12 +1397,17 @@ test('each journey presents one primary qualified opportunity and collapses seco
     assert.equal(section.nextElementSibling, detailed(map));
     assert.equal(section.querySelectorAll(':scope > [data-opportunity-id]').length, 1);
     assert.deepEqual(opportunityRows(map).map(row => row.dataset.opportunityId), ids);
-    assert.match(primary.textContent, /Proposed improvement.*supporting journeys?.*supporting observations?.*Root cause requires validation.*Suggested owner/);
+    assert.match(primary.textContent, /Proposed improvement.*supporting journeys?.*supporting observations?.*Suggested owner.*Root cause requires validation/);
+    assert.ok(primary.querySelector('.journey-v2-opportunity-title').textContent.length
+      < primary.querySelector('.journey-v2-opportunity-intervention').textContent.length);
     assert.equal(primary.querySelectorAll('blockquote').length, 1);
     assert.match(primary.textContent, ids[0] === 'login.authentication-recovery-guidance' || name.startsWith('Transfer')
       ? /Limited evidence from one member journey/ : /Recurring evidence supports a hypothesis/);
     const details = primary.querySelector('details');
     assert.equal(details.open, false);
+    assert.equal(opportunityEvidence(primary).textContent, 'View Supporting Evidence');
+    assert.equal(details.querySelector('summary').textContent, 'Recommendation Details');
+    assert.equal(details.parentNode, opportunityEvidence(primary).parentNode);
     details.querySelector('summary').click();
     assert.equal(details.open, true);
     assert.match(details.textContent, /Potential contributing factor.*Suggested stakeholders.*Suggested validation.*Suggested success measures/);
@@ -1532,7 +1537,9 @@ test('operational implications are collapsed and show reconciled measures for al
     const map = chooseJourney(state, name);
     assert.equal(operations(map).parentNode, opportunitiesSection(map));
     assert.equal(operations(map).open, false);
-    assert.equal(operations(map).querySelector('summary').textContent, 'Operational implications');
+    assert.equal(operations(map).querySelector('summary strong').textContent, 'Member Service Impact');
+    assert.equal(operations(map).querySelector('.journey-v2-impact-description').textContent,
+      'Explore member contacts, repeat attempts and service resolution.');
     operations(map).querySelector('summary').click();
     assert.equal(operations(map).open, true);
     assert.deepEqual(keys.map(key => operation(map, key).querySelector('strong').textContent), values.map(String));
@@ -1670,6 +1677,9 @@ test('financial scenario is optional, blank by default, scoped per journey and r
   const recommendation = opportunityRows(login)[0].textContent;
   assert.equal(scenario(login).parentNode, opportunitiesSection(login));
   assert.equal(scenario(login).open, false);
+  assert.equal(scenario(login).querySelector('summary strong').textContent, 'Financial Impact Scenario');
+  assert.equal(scenario(login).querySelector('.journey-v2-impact-description').textContent,
+    'Explore potential cost avoidance using your own assumptions.');
   scenario(login).querySelector('summary').click();
   assert.equal(scenario(login).open, true);
   assert.equal(scenario(card).open, false);
