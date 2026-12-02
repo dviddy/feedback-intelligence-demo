@@ -312,14 +312,6 @@ h2,.visual-overview h2 { font-size:28px; letter-spacing:-.65px; }
 .journey-subtitle { color:var(--muted); font-size:14px; margin:9px 0 0; }
 .journey-workspace .journey-workspace-heading h2 { font-size:30px; letter-spacing:-.7px; }
 .journey-workspace .journey-workspace-heading .eyebrow { margin-bottom:7px; }
-.journey-date-context { display:none; border:0; padding:0; margin:0; }
-.journey-workspace .journey-date-context { display:block; min-width:240px; max-width:420px; }
-.journey-date-context > summary { display:flex; flex-direction:column; list-style:none; cursor:pointer; font-size:12px; color:var(--muted); gap:3px; padding:7px 0; min-height:44px; }
-.journey-date-context > summary::-webkit-details-marker { display:none; }
-.journey-date-context strong { font-weight:600; font-size:13px; color:var(--navy); }
-.journey-date-action { color:var(--blue); text-decoration:underline; text-underline-offset:3px; }
-.journey-date-context[open] { flex:1; max-width:620px; }
-.journey-date-context .date-controls { margin-top:10px; padding:16px; }
 .journey-kpi-strip { display:none; }
 .journey-workspace .journey-kpi-strip { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); background:var(--surface); border-block:1px solid var(--line); margin-bottom:24px; }
 .journey-kpi-strip > div { padding:14px 20px; min-width:0; }
@@ -394,8 +386,6 @@ h2,.visual-overview h2 { font-size:28px; letter-spacing:-.65px; }
 }
 @media(max-width:800px) {
  .journey-workspace-heading { flex-wrap:wrap; }
- .journey-workspace .journey-date-context { min-width:0; width:100%; max-width:100%; }
- .journey-date-context > summary { flex-direction:row; flex-wrap:wrap; gap:6px 12px; align-items:center; }
  .journey-workspace .journey-workspace-heading h2 { font-size:26px; }
  .journey-section .member-journey > summary { grid-template-columns:1fr; }
  .generated-member-journeys > .row-meta { display:block; margin:5px 0 0; }
@@ -483,11 +473,6 @@ body:has(#resultsExperience:not([hidden])),
 #resultsExperience > [data-workspace-view] { margin-top:0; }
 .shell:has(#resultsExperience:not([hidden])) { padding-top:24px; }
 #resultsExperience .results-toolbar { margin-bottom:16px; padding-bottom:10px; }
-.workspace-date-context { border:0; padding:0 0 18px; margin:0 0 20px; border-bottom:1px solid var(--line); }
-.workspace-date-context > summary { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; min-height:44px; color:var(--muted); font-size:12px; cursor:pointer; list-style:none; }
-.workspace-date-context > summary::-webkit-details-marker { display:none; }
-.workspace-date-context strong { color:var(--navy); font-size:13px; font-weight:600; }
-.workspace-date-context .date-controls { margin-top:10px; padding:16px 0 0; border-bottom:0; }
 #resultsExperience > .visual-section { padding-top:0; border-top:0; }
 #resultsExperience > footer { margin-top:32px; }
 .journey-workspace > footer { display:flex; }
@@ -576,11 +561,6 @@ body:has(#resultsExperience:not([hidden])),
 /* Workspace navigation focuses this non-interactive heading for orientation. */
 .executive-banner h1:focus-visible { outline:none; }
 .executive-banner p { color:var(--ink); font-size:clamp(15px,1.6vw,18px); margin:0; }
-.executive-banner .executive-periods { color:var(--muted); font-size:13px; margin-top:18px; }
-#executiveDateSlot .workspace-date-context { padding:0; margin:0; }
-#executiveDateSlot summary > :not(.journey-date-action) { display:none; }
-#executiveDateSlot .date-controls { margin:0 0 12px; padding:14px; }
-#executiveDateSlot .date-fields label { max-width:100%; }
 .executive-perspective {
   padding-inline-start:clamp(14px,2.4vw,26px);
   margin-bottom:clamp(26px,4vw,42px);
@@ -813,10 +793,6 @@ body:has(#startExperience:not([hidden])) .header-note { color:#C4D0DC; }
 /* Visual Intelligence workspace. */
 .visual-section { --visual-line:#e6dfd5; border-bottom-color:var(--visual-line); }
 .visual-header { margin-bottom:0; }
-#visualDateSlot .workspace-date-context { padding:0; margin:0; border:0; }
-#visualDateSlot summary > :not(.journey-date-action) { display:none; }
-#visualDateSlot .date-controls { margin:0 0 12px; padding:14px; }
-#visualDateSlot .date-fields label { max-width:100%; }
 .visual-section #visualPanel { border:0; margin:0; padding:0; }
 .visual-section .visual-nav {
   display:grid;
@@ -1268,19 +1244,6 @@ body:has(#startExperience:not([hidden])) .header-note { color:#C4D0DC; }
 /* Experience Intelligence overview */
 .intelligence-header { border-color:var(--line); margin-bottom:24px; }
 .intelligence-header .executive-banner { padding-top:clamp(8px,2vw,24px); }
-.intelligence-header .executive-periods {
-  display:flex;
-  flex-wrap:wrap;
-  gap:3px 20px;
-  color:var(--muted);
-  font-size:13px;
-  margin-top:14px;
-}
-#intelligenceDateSlot .workspace-date-context { padding:0; margin:0; border:0; }
-#intelligenceDateSlot .workspace-date-context > summary { width:fit-content; }
-#intelligenceDateSlot .workspace-date-context > summary > :not(.journey-date-action) { display:none; }
-#intelligenceDateSlot .date-controls { margin:0 0 12px; padding:14px; border:1px solid var(--line); }
-#intelligenceDateSlot .date-fields label { max-width:100%; }
 
 .intelligence-section .intelligence-coverage,
 .intelligence-section .movement-signals {
@@ -2737,4 +2700,117 @@ details[open] > .journey-v2-impact-summary .journey-v2-impact-chevron { transfor
 .about-closing { padding-bottom:0; border-bottom:0; }
 @media(max-width:600px) {
   .about-principles,.about-inventory { grid-template-columns:1fr; gap:16px; }
+}
+
+.reporting-period {
+  --period-border:#D5DFE6;
+  --period-current:#11293D;
+  --period-comparison:#819DAD;
+  --period-remaining:#D0D5D9;
+  margin:16px 0 24px;
+  padding:clamp(14px,2.4vw,24px);
+  border:1px solid var(--period-border);
+  border-radius:6px;
+  background:#F1F5F7;
+  color:var(--period-current);
+}
+.reporting-period-header {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px 16px;
+}
+.reporting-period-header h2 { font-size:18px; color:inherit; }
+#changeDatesButton {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:44px;
+  padding:6px 14px;
+  border:1px solid #819DAD;
+  border-radius:5px;
+  background:transparent;
+  color:inherit;
+  font-size:14px;
+  font-weight:600;
+}
+#changeDatesButton:hover { background:#E3EBF0; }
+.reporting-period-metrics {
+  display:grid;
+  grid-auto-flow:column;
+  grid-auto-columns:minmax(0,1fr);
+  gap:0 18px;
+  margin:16px 0;
+}
+.reporting-period-metrics > div + div {
+  border-inline-start:1px solid var(--period-border);
+  padding-inline-start:18px;
+}
+.reporting-period-metrics dt {
+  color:#45677A;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.07em;
+  text-transform:uppercase;
+}
+.reporting-period-metrics dd {
+  display:grid;
+  gap:3px;
+  margin:4px 0 0;
+  color:#45677A;
+  font-size:14px;
+}
+.reporting-period-count {
+  color:var(--period-current);
+  font-size:32px;
+  line-height:1.1;
+  font-weight:600;
+  font-variant-numeric:tabular-nums;
+}
+.reporting-period-range {
+  color:var(--period-current);
+  font-size:18px;
+  line-height:1.35;
+  font-weight:500;
+  white-space:normal;
+}
+.reporting-period-bar {
+  display:flex;
+  height:6px;
+  overflow:hidden;
+  border-radius:3px;
+}
+.reporting-period-bar > span { flex-basis:0; }
+.reporting-period-current { background:var(--period-current); }
+.reporting-period-comparison { background:var(--period-comparison); }
+.reporting-period-remaining { background:var(--period-remaining); }
+.reporting-period-legend {
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px 18px;
+  margin:8px 0 0;
+  padding:0;
+  list-style:none;
+  color:#45677A;
+  font-size:13px;
+}
+.reporting-period-legend li { display:flex; align-items:center; gap:6px; }
+.reporting-period-legend li > span:first-child { width:8px; height:8px; border-radius:2px; }
+.reporting-period-legend strong { color:var(--period-current); }
+.reporting-period .date-controls {
+  margin:16px 0 0;
+  padding:16px 0 0;
+  border:0;
+  border-top:1px solid var(--period-border);
+}
+.reporting-period .date-fields label { max-width:100%; }
+@media(max-width:650px) {
+  .reporting-period-metrics { grid-auto-flow:row; gap:10px; }
+  .reporting-period-metrics > div + div {
+    border-inline-start:0;
+    border-top:1px solid var(--period-border);
+    padding:10px 0 0;
+  }
 }

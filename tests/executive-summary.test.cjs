@@ -42,6 +42,8 @@ test('Legacy summary measures remain directly visible in original order alongsid
 test('Fresh load and New Analysis default to dataset-relative adjacent inclusive 90-day windows',()=>{
   const {dom,d,w}=app();
   assert.equal(d.getElementById('compareEnabled').checked,true);
+  assert.equal(d.getElementById('workspaceDateSlot').hidden, true);
+  assert.match(d.getElementById('dateStatus').textContent, /^626 records in the selected period · All 1,200 feedback records have valid dates\./);
   assert.equal(d.getElementById('currentStart').value,'2026-07-03');
   assert.equal(d.getElementById('currentEnd').value,'2026-09-30');
   assert.equal(d.getElementById('comparisonStart').value,'2026-04-04');
@@ -49,7 +51,14 @@ test('Fresh load and New Analysis default to dataset-relative adjacent inclusive
   const rows=w.FEEDBACK_DEMO_DATA.records;
   for(const [a,b] of [['currentStart','currentEnd'],['comparisonStart','comparisonEnd']])assert.equal((Date.parse(d.getElementById(b).value)-Date.parse(d.getElementById(a).value))/86400000+1,90);
   const n=(a,b)=>rows.filter(r=>r.date>=a&&r.date<=b).length;
-  assert.match(d.getElementById('executivePeriods').textContent,new RegExp(`${n('2026-07-03','2026-09-30')} analyzed.*${n('2026-04-04','2026-07-02')} analyzed`));
+  const current = n('2026-07-03', '2026-09-30'), previous = n('2026-04-04', '2026-07-02');
+  assert.deepEqual([...d.querySelectorAll('.reporting-period-count')].map(node => node.textContent),
+    [rows.length.toLocaleString('en-US'), String(current), String(previous)]);
+  assert.match(d.getElementById('reportingPeriodMetrics').textContent, /52\.2% of total feedback.*46\.3% of total feedback/);
+  assert.deepEqual([...d.querySelectorAll('#reportingPeriodLegend strong')].map(node => Number(node.textContent)),
+    [current, previous, rows.length - current - previous]);
+  assert.deepEqual([...d.querySelectorAll('#reportingPeriodBar span')].map(node => Number(node.style.flexGrow)),
+    [current, previous, rows.length - current - previous]);
   d.getElementById('newAnalysisButton').click();assert.equal(d.getElementById('compareEnabled').checked,true);assert.equal(d.getElementById('periodPreset').value,'90');dom.window.close();
 });
 test('Four shares, unrounded pp deltas, semantics and each current/previous evidence population reconcile',()=>{
@@ -69,7 +78,7 @@ test('Four shares, unrounded pp deltas, semantics and each current/previous evid
     d.querySelectorAll('#evidenceChoices button')[1].click();assert.match(d.getElementById('evidenceContext').textContent,new RegExp(`${p.length} supporting.*Previous period`));
     assert.deepEqual(allEvidenceIds(d),Array.from(p,row=>row.id).sort());
   }
-  assert.equal(d.getElementById('executiveHeadline').textContent,'High effort is higher in the current period.');
+  assert.equal(d.getElementById('executiveHeadline').textContent,'High effort increased compared with the previous period.');
   assert.match(d.getElementById('executiveSupporting').textContent,/is the leading Established Trend in the selected feedback\.$/);
   dom.window.close();
 });
@@ -77,13 +86,13 @@ test('Explicit comparison OFF survives navigation, manual dates and All Data hav
  const {dom,d,change,apply}=app();change('compareEnabled',false);apply();
  for(const link of d.querySelectorAll('.section-nav [data-workspace]')){link.click();assert.equal(d.getElementById('compareEnabled').checked,false);}
  assert.ok([...d.querySelectorAll('.executive-delta')].every(n=>n.textContent==='Comparison unavailable'));
- change('periodPreset','custom');change('currentStart','2026-05-01');change('currentEnd','2026-05-31');apply();assert.match(d.getElementById('executivePeriods').textContent,/2026-05-01 – 2026-05-31/);
- change('periodPreset','all');apply();assert.equal(d.getElementById('compareEnabled').disabled,true);assert.match(d.getElementById('executivePeriods').textContent,/1,200 analyzed/);assert.match(d.getElementById('executiveHeadline').textContent,/A period comparison is unavailable/);assert.doesNotMatch(d.getElementById('executiveHeadline').textContent,/rose|fell|stable/i);dom.window.close();
+ change('periodPreset','custom');change('currentStart','2026-05-01');change('currentEnd','2026-05-31');apply();assert.match(d.querySelector('.reporting-period-range').textContent, /May 1.*31, 2026/); assert.equal(d.querySelectorAll('.reporting-period-count').length, 2); assert.equal(d.querySelector('.reporting-period-count').textContent, '1,200');
+ change('periodPreset','all');apply();assert.equal(d.getElementById('compareEnabled').disabled,true);assert.equal(d.querySelectorAll('.reporting-period-count')[1].textContent, '1,200'); assert.deepEqual([...d.querySelectorAll('#reportingPeriodLegend strong')].map(node => node.textContent), ['1,200', '0']);assert.match(d.getElementById('executiveHeadline').textContent,/A period comparison is unavailable/);assert.doesNotMatch(d.getElementById('executiveHeadline').textContent,/rose|fell|stable/i);dom.window.close();
 });
 test('Absent previous observations and empty current periods never invent movement',()=>{
  const {dom,d,change,apply}=app();change('periodPreset','custom');change('currentStart','2026-04-01');change('currentEnd','2026-04-10');apply();
  assert.ok([...d.querySelectorAll('.executive-delta')].every(n=>n.textContent==='Comparison unavailable'));
- change('currentStart','2025-01-01');change('currentEnd','2025-01-10');apply();assert.match(d.getElementById('executiveHeadline').textContent,/^No analyzed feedback in the selected period\./);assert.equal(d.querySelector('#executivePerspectiveEvidence button'),null);assert.ok([...d.querySelectorAll('.executive-value')].every(n=>n.textContent==='—'));dom.window.close();
+ change('currentStart','2025-01-01');change('currentEnd','2025-01-10');apply();assert.match(d.getElementById('executiveHeadline').textContent,/^No analyzed feedback in the selected period\./);assert.equal(d.querySelector('#executivePerspectiveEvidence button'),null); assert.deepEqual([...d.querySelectorAll('.reporting-period-count')].map(node => node.textContent), ['1,200', '0', '0']); assert.deepEqual([...d.querySelectorAll('#reportingPeriodLegend strong')].map(node => node.textContent), ['0', '0', '1,200']);assert.ok([...d.querySelectorAll('.executive-value')].every(n=>n.textContent==='—'));dom.window.close();
 });
 test('Default anchor ignores missing and invalid dates and follows latest valid record',()=>{
  const {dom,d}=app(f=>{f.records[0].date='2099-02-30';f.records[1].date=null;f.records[2].date='2026-10-10';});assert.equal(d.getElementById('currentEnd').value,'2026-10-10');assert.equal(d.getElementById('currentStart').value,'2026-07-13');dom.window.close();
@@ -95,7 +104,7 @@ test('Default report retains current-period totals without previous-period conta
 test('Date windows exclude invalid and undated feedback without assigning invented dates',()=>{
  const {dom,d,w}=app(f=>{f.records[0].date='2026-08-32';f.records[1].date='';f.records[2].date=null;});
  const projected=w.FEEDBACK_DEMO_PRESENTATION.project(w.FEEDBACK_DEMO_DATA,w.FEEDBACK_RECURRING_LANGUAGE,{current:['2026-07-03','2026-09-30'],comparison:['2026-04-04','2026-07-02']});
- assert.ok(projected.records.every(r=>r.date&&!['2026-08-32'].includes(r.date)));assert.match(d.getElementById('dateStatus').textContent,/invalid-date records are excluded/);dom.window.close();
+ assert.ok(projected.records.every(r=>r.date&&!['2026-08-32'].includes(r.date)));assert.match(d.getElementById('dateStatus').textContent,/1,197 of 1,200 feedback records have valid dates\. 3 records have missing or invalid dates and are excluded from dated periods\./);dom.window.close();
 });
 test('Rounding suppresses contradictory arrows and stable headline claims no unsupported direction',()=>{
  const {dom,d}=app(f=>{for(const r of f.records){r.sentiment='Positive';r.effort='Low';r.priority='Low';}});
@@ -105,7 +114,7 @@ test('Rounding suppresses contradictory arrows and stable headline claims no uns
 test('Mixed executive headline selects supported unfavorable and favorable movement without causality',()=>{
  const {dom,d}=app(f=>{for(const r of f.records){const current=r.date>='2026-07-03';r.sentiment=current?'Positive':'Negative';r.effort=current?'High':'Low';r.priority='Low';}});
  const narrative=d.getElementById('executiveHeadline').textContent+' '+d.getElementById('executiveSupporting').textContent;
- assert.match(narrative,/^High effort is higher in the current period\./);
+ assert.match(narrative,/^High effort increased compared with the previous period\./);
  assert.match(d.getElementById('executiveSupporting').textContent,/is the leading Established Trend/);
  assert.doesNotMatch(narrative,/caused|drove|due to|significant|dramatic|crisis|deterioration|churn|attrition|financial impact|worsening/i);dom.window.close();
 });

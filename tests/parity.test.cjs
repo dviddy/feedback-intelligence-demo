@@ -623,7 +623,7 @@ test('Journey workspace reuses the date form and restores other sections without
   const before = snapshot();
   const journeyLink = d.querySelector('.section-nav a[href="#journey-mapping"]'); journeyLink.click();
   assert.ok(d.getElementById('resultsExperience').classList.contains('journey-workspace'));
-  assert.equal(d.getElementById('journeyDateSlot').firstElementChild, dates);
+  assert.equal(d.querySelector('#journeyDateSlot .date-controls'), dates);
   assert.equal(d.querySelectorAll('#periodForm').length, 1); assert.equal(d.getElementById('periodForm'), form);
   assert.equal(d.getElementById('journeyPanel').hidden, false);
   assert.equal(journeyLink.getAttribute('aria-current'), 'location');
@@ -631,16 +631,17 @@ test('Journey workspace reuses the date form and restores other sections without
   assert.deepEqual([...d.querySelectorAll('.journey-kpi-value')].map(node => node.textContent), ['1,200', '16', '5', '346']);
   change('periodPreset', '30'); apply();
   assert.deepEqual([...d.querySelectorAll('.journey-kpi-value')].map(node => node.textContent), ['230', '15', '5', '230']);
-  assert.equal(d.getElementById('journeyPeriod').textContent, d.getElementById('activePeriod').textContent);
-  assert.equal(d.getElementById('journeyDateSlot').firstElementChild, dates);
+  assert.equal(d.querySelector('#journeyDateSlot .reporting-period-count').textContent, '1,200');
+  assert.equal(d.querySelectorAll('#journeyDateSlot .reporting-period-count')[1].textContent, '230');
+  assert.equal(d.querySelector('#journeyDateSlot .date-controls'), dates);
   d.querySelector('.section-nav a[href="#executive-summary"]').click();
   assert.equal(d.getElementById('resultsExperience').classList.contains('journey-workspace'), false);
-  assert.equal(dates.parentElement, d.getElementById('workspaceDateSlot'));
+  assert.equal(dates.parentElement, d.getElementById('workspaceDates'));
   assert.equal(d.getElementById('journeyDateSlot').children.length, 0);
   d.getElementById('journeySectionHeading').focus(); assert.ok(d.getElementById('resultsExperience').classList.contains('journey-workspace'));
   d.getElementById('newAnalysisButton').click();
   assert.equal(d.getElementById('resultsExperience').classList.contains('journey-workspace'), false);
-  assert.equal(dates.parentElement, d.getElementById('workspaceDateSlot'));
+  assert.equal(dates.parentElement, d.getElementById('workspaceDates'));
   assert.deepEqual(requests, []); dom.window.close();
 });
 

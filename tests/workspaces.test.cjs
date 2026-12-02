@@ -32,6 +32,9 @@ test('Six independent workspaces expose exactly one primary view and one active 
     nav(key);assert.deepEqual(visible(),[key]); assert.equal(dom.window.location.hash,'#'+key);
     const current=d.querySelectorAll('.section-nav [aria-current]');assert.equal(current.length,1);assert.equal(current[0].dataset.workspace,key);
     assert.equal(d.getElementById('downloadReportButton').closest('[data-workspace-view]'),null);
+    const reporting = d.getElementById('workspaceDates');
+    assert.equal(reporting.hidden, key === 'about');
+    if (key !== 'about') assert.equal(reporting.closest('[data-workspace-view]').dataset.workspaceView, key);
     assert.equal(d.querySelectorAll('#periodForm').length,1);assert.equal(d.activeElement.id,d.querySelector(`[data-workspace-view="${key}"]`).getAttribute('aria-labelledby'));
     assert.equal(dom.window.document.documentElement.scrollTop,0);
   }
@@ -62,9 +65,9 @@ test('Browser Back and Forward restore the single active workspace without creat
 test('Applied period, comparison and unsubmitted date edits persist across every workspace',()=>{
   const {dom,d,nav,change}=app();change('periodPreset','q3');d.getElementById('compareEnabled').checked=true;change('comparisonPreset','q2');
   d.getElementById('periodForm').dispatchEvent(new dom.window.Event('submit',{cancelable:true}));
-  const total=d.getElementById('summaryMetrics').textContent, period=d.getElementById('activePeriod').textContent,form=d.getElementById('periodForm');
+  const total=d.getElementById('summaryMetrics').textContent, period=d.getElementById('activePeriod').textContent,form=d.getElementById('periodForm'),reporting=d.getElementById('reportingPeriodMetrics').textContent;
   change('comparisonPreset','custom');d.getElementById('comparisonStart').value='2026-04-02';
-  for(const key of keys){nav(key);assert.equal(d.getElementById('periodForm'),form);assert.equal(d.getElementById('compareEnabled').checked,true);assert.equal(d.getElementById('comparisonStart').value,'2026-04-02');assert.equal(d.getElementById('activePeriod').textContent,period);assert.equal(d.getElementById('workspacePeriod').textContent,period);assert.equal(d.getElementById('summaryMetrics').textContent,total);}
+  for(const key of keys){nav(key);assert.equal(d.getElementById('periodForm'),form);assert.equal(d.getElementById('compareEnabled').checked,true);assert.equal(d.getElementById('comparisonStart').value,'2026-04-02');assert.equal(d.getElementById('activePeriod').textContent,period);assert.equal(d.getElementById('reportingPeriodMetrics').textContent,reporting);assert.equal(d.getElementById('summaryMetrics').textContent,total);}
   dom.window.close();
 });
 test('Visual tabs, custom journey selections, generated maps and feedback pagination survive navigation',()=>{
@@ -106,16 +109,15 @@ test('Experience Intelligence uses the shared date form and retains inline inves
   nav('experience-intelligence');
   assert.equal(d.activeElement.id, 'intelligenceHeading');
   assert.equal(d.querySelector('#intelligenceDateSlot #periodForm'), form);
-  const dateAction = d.querySelector('#workspaceDates > summary');
-  assert.equal(dateAction.querySelector('.journey-date-action').textContent, 'Change dates');
+  const dateAction = d.querySelector('#workspaceDates #changeDatesButton');
+  assert.equal(dateAction.textContent.trim(), 'Change dates');
   dateAction.click();
-  assert.equal(d.getElementById('workspaceDates').open, true);
+  assert.equal(d.getElementById('changeDatesButton').getAttribute('aria-expanded'), 'true');
   change('periodPreset','q3');
   d.getElementById('compareEnabled').checked = true;
   change('comparisonPreset','q2');
   form.dispatchEvent(new dom.window.Event('submit', {cancelable:true}));
-  assert.match(d.getElementById('intelligenceCurrentPeriod').textContent, /2026-07-01 – 2026-09-30 · 640 analyzed/);
-  assert.match(d.getElementById('intelligencePreviousPeriod').textContent, /2026-04-01 – 2026-06-30 · 560 analyzed/);
+  assert.deepEqual([...d.querySelectorAll('.reporting-period-count')].map(node => node.textContent), ['1,200', '640', '560']);
 
   const toggle = d.querySelector('[aria-controls="emergingPanel"]');
   const establishedToggle = d.querySelector('[aria-controls="trendsPanel"]');
@@ -166,7 +168,7 @@ test('Experience Intelligence uses the shared date form and retains inline inves
   assert.equal(established.hidden, true);
   assert.equal(panel.hidden, false);
   assert.equal(d.querySelector('#intelligenceDateSlot #periodForm'), form);
-  assert.equal(d.getElementById('workspaceDates').open, true);
+  assert.equal(d.getElementById('changeDatesButton').getAttribute('aria-expanded'), 'true');
   await travel('forward');
   assert.deepEqual(visible(), ['visual-intelligence']);
 

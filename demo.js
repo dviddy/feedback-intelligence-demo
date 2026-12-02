@@ -106,12 +106,9 @@ function evidenceList(ids, {summary, renderCard = feedbackCard} = {}) {
   });
   return details;
 }
-function renderExecutiveKpis() {
+function renderExecutiveKpis(prior) {
   const target = document.getElementById('executiveKpis'); target.replaceChildren();
-  const prior = scope.comparison ? presentation.project(fixture, languageConfig, {current: scope.comparison, comparison: null}).records : [];
   const available = Boolean(records.length && prior.length);
-  document.getElementById('executivePeriods').textContent = `Current: ${dateLabel(scope.current)} · ${format(records.length)} analyzed` +
-    (scope.comparison ? ` · Previous: ${dateLabel(scope.comparison)} · ${format(prior.length)} analyzed` : ' · Comparison unavailable');
   const movements = [];
   for (const [label, field, value, positive] of [
     ['Negative sentiment', 'sentiment', 'Negative', false], ['High effort', 'effort', 'High', false],
@@ -159,7 +156,7 @@ function renderExecutivePerspective(available, movements) {
     movements.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
     const lead = movements.find(row => !row.favorable) || movements[0];
     const direction = row => row.label === 'High effort' && row.delta > 0 ?
-      'High effort is higher in the current period' : `${row.label} share ${row.delta > 0 ? 'rose' : 'fell'}`;
+      'High effort increased compared with the previous period' : `${row.label} share ${row.delta > 0 ? 'rose' : 'fell'}`;
     sentences.push(`${direction(lead)}.`);
 
   }
@@ -174,8 +171,8 @@ function renderExecutivePerspective(available, movements) {
   narrative.textContent = sentences[0];
   supporting.textContent = sentences.slice(1).join(' ');
 }
-function setSummary() {
-  renderExecutiveKpis();
+function setSummary(prior) {
+  renderExecutiveKpis(prior);
   const summary = data.summary;
   const metrics = [
     ['Feedback Analyzed', format(summary.total), 'Synthetic feedback', records.map(r => r.id)],
@@ -872,7 +869,6 @@ function setJourneys() {
   for (const [label, value] of [['Feedback Records', data.summary.total], ['Established Trends', data.summary.established], ['Emerging Experiences', data.summary.emerging], ['High Effort Records', data.summary.effort.High]]) {
     add(strip, add(el('div'), el('span', label, 'journey-kpi-label'), el('strong', format(value), 'journey-kpi-value')));
   }
-  document.getElementById('journeyPeriod').textContent = dateLabel(scope.current);
   document.getElementById('journeySummary').textContent = `${data.journeys.length} experiences ready for current-state journey review`;
   const panel = document.getElementById('journeyPanel');
   if (!data.journeys.length) add(panel, el('p', 'No journey evidence is available in this period.', 'empty-state'));
@@ -1304,8 +1300,6 @@ function renderVisual(name) {
   canvas.replaceChildren();
   canvas.dataset.view = name;
   const spec = name === 'phrases' ? languageConfig : data.visuals[name];
-  document.getElementById('visualPeriods').textContent = `Current: ${dateLabel(scope.current)} · ${format(data.periodTotals.current)} analyzed` +
-    (scope.comparison ? ` · Previous: ${dateLabel(scope.comparison)} · ${format(data.periodTotals.comparison)} analyzed` : ' · Comparison off');
   renderVisualInterpretation(canvas, name, name === 'phrases' ? 'Recurring Themes' : spec.title);
   ({ sentiment: renderSentiment, domains: renderDomains, movement: renderMovementVisual,
     migration: renderMigrationVisual, phrases: renderRecurringLanguage })[name](canvas);
@@ -1313,7 +1307,14 @@ function renderVisual(name) {
     button.setAttribute('aria-pressed', String(button.dataset.visual === name));
 }
 // Workspace navigation changes visibility only; intelligence and local view state stay in place.
-const dateControls = document.querySelector('.date-controls');
+const workspaceDates = document.getElementById('workspaceDates');
+const dateControls = document.getElementById('workspaceDateSlot');
+const changeDatesButton = document.getElementById('changeDatesButton');
+function showDateControls(open) {
+  dateControls.hidden = !open;
+  changeDatesButton.setAttribute('aria-expanded', String(open));
+}
+changeDatesButton.addEventListener('click', () => showDateControls(dateControls.hidden));
 const workspaceViews = new Map([...document.querySelectorAll('[data-workspace-view]')].map(view => [view.dataset.workspaceView, view]));
 const legacyWorkspaces = { summaryHeading:'executive-summary', visualHeading:'visual-intelligence', intelligenceHeading:'experience-intelligence', journeySectionHeading:'journey-mapping', feedbackHeading:'detailed-feedback', aboutHeading:'about' };
 let activeWorkspace = null;
@@ -1345,16 +1346,16 @@ function activateWorkspace(key, focus = true) {
     else link.removeAttribute('aria-current');
   }
   const isJourney = key === 'journey-mapping';
-  const workspaceDates = document.getElementById('workspaceDates');
-  workspaceDates.hidden = isJourney;
   const dateSlots = {
     'executive-summary': 'executiveDateSlot',
     'visual-intelligence': 'visualDateSlot',
-    'experience-intelligence': 'intelligenceDateSlot'
+    'experience-intelligence': 'intelligenceDateSlot',
+    'journey-mapping': 'journeyDateSlot',
+    'detailed-feedback': 'feedbackDateSlot'
   };
   const dateHome = document.getElementById(dateSlots[key] || 'workspaceDateHome');
   if (workspaceDates.parentElement !== dateHome) dateHome.append(workspaceDates);
-  document.getElementById(isJourney ? 'journeyDateSlot' : 'workspaceDateSlot').append(dateControls);
+  workspaceDates.hidden = !dateSlots[key];
   if (isJourney) {
     document.getElementById('journeyPanel').hidden = false;
     const toggle = document.querySelector('[aria-controls="journeyPanel"]');
@@ -1405,6 +1406,54 @@ function setVisuals() {
     });
   renderVisual('sentiment');
 }
+const periodDateFormat = new Intl.DateTimeFormat('en-US', {
+  year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC'
+});
+function reportingDateRange([start, end]) {
+  return periodDateFormat.formatRange(new Date(start), new Date(end));
+}
+function renderReportingPeriod(prior) {
+  const total = fixture.records.length;
+  const metrics = document.getElementById('reportingPeriodMetrics');
+  metrics.replaceChildren();
+  function metric(label, count, supporting, dates) {
+    const value = add(el('dd'), el('strong', format(count), 'reporting-period-count'));
+    if (dates) add(value, el('span', dates, 'reporting-period-range'));
+    add(value, el('span', supporting));
+    add(metrics, add(el('div'), el('dt', label), value));
+  }
+  const share = count => total ? `${percent(count, total, 1)} of total feedback` : 'No feedback records';
+  metric('Total Feedback Records', total, 'Full dataset');
+  metric('Current Period', records.length, share(records.length),
+    scope.current ? reportingDateRange(scope.current) : 'All Data');
+  if (scope.comparison) {
+    metric('Comparison Period', prior.length, share(prior.length), reportingDateRange(scope.comparison));
+  }
+
+  const distribution = document.getElementById('reportingPeriodDistribution');
+  const bar = document.getElementById('reportingPeriodBar');
+  const legend = document.getElementById('reportingPeriodLegend');
+  bar.replaceChildren();
+  legend.replaceChildren();
+  // Use the same projected populations as the analysis and verify unique dataset membership.
+  const datasetIds = new Set(fixture.records.map(row => row.id));
+  const selectedIds = new Set([...records, ...prior].map(row => row.id));
+  distribution.hidden = !total || datasetIds.size !== total ||
+    selectedIds.size !== records.length + prior.length ||
+    [...selectedIds].some(id => !datasetIds.has(id));
+  if (distribution.hidden) return;
+
+  const segments = [['current', 'Current period', records.length]];
+  if (scope.comparison) segments.push(['comparison', 'Comparison period', prior.length]);
+  segments.push(['remaining', 'Remaining records', total - selectedIds.size]);
+  for (const [type, label, count] of segments) {
+    const segment = el('span', null, `reporting-period-${type}`);
+    segment.style.flexGrow = count;
+    bar.append(segment);
+    legend.append(add(el('li'), el('span', null, `reporting-period-${type}`),
+      el('span', label), el('strong', format(count))));
+  }
+}
 function refreshPeriod() {
   document.getElementById('reportStatus').textContent = '';
 
@@ -1416,21 +1465,28 @@ function refreshPeriod() {
     document.getElementById(id).replaceChildren();
   feedbackPage = 0;
   syncFeedbackFilters();
-  setSummary(); setTrends(); setMovement(); setEmerging(); setMigration(); setNeedsEvidence(); setJourneys(); renderVisual(activeVisual);
+  const prior = scope.comparison
+    ? presentation.project(fixture, languageConfig, {current: scope.comparison, comparison: null}).records
+    : [];
+  setSummary(prior); setTrends(); setMovement(); setEmerging(); setMigration(); setNeedsEvidence(); setJourneys(); renderVisual(activeVisual);
   if (activeWorkspace === 'detailed-feedback') showFeedback();
   else feedbackList.replaceChildren();
   document.getElementById('activePeriod').textContent = dateLabel(scope.current);
-  document.getElementById('workspacePeriod').textContent = dateLabel(scope.current);
-  document.getElementById('intelligenceCurrentPeriod').textContent =
-    `Current: ${dateLabel(scope.current)} · ${format(data.periodTotals.current)} analyzed`;
-  document.getElementById('intelligencePreviousPeriod').textContent = scope.comparison ?
-    `Previous: ${dateLabel(scope.comparison)} · ${format(data.periodTotals.comparison)} analyzed` : 'Comparison is off';
+  renderReportingPeriod(prior);
   renderSummaryExperiences();
   document.getElementById('activeTotal').textContent = `${format(records.length)} analyzed feedback records`;
   const datedCount = fixture.records.filter(row => {
     try { presentation.validateScope({current:[row.date,row.date],comparison:null}); return true; } catch { return false; }
   }).length;
-  document.getElementById('dateStatus').textContent = `${format(records.length)} selected records · ${format(datedCount)} of ${format(fixture.records.length)} fixture dates are usable.${datedCount < fixture.records.length && scope.current ? ' Undated or invalid-date records are excluded from dated periods.' : ''} ${scope.comparison ? `${data.periodTotals.comparison} comparison records (${dateLabel(scope.comparison)}).` : 'Comparison is off.'}`;
+  const missingOrInvalid = fixture.records.length - datedCount;
+  const dateCoverage = missingOrInvalid
+    ? `${format(datedCount)} of ${format(fixture.records.length)} feedback records have valid dates. ${format(missingOrInvalid)} ${missingOrInvalid === 1 ? 'record has a missing or invalid date and is' : 'records have missing or invalid dates and are'} excluded from dated periods.`
+    : `All ${format(fixture.records.length)} feedback records have valid dates.`;
+  const comparisonStatus = scope.comparison
+    ? `${format(data.periodTotals.comparison)} comparison records (${dateLabel(scope.comparison)}).`
+    : 'Comparison is off.';
+  document.getElementById('dateStatus').textContent =
+    `${format(records.length)} ${records.length === 1 ? 'record' : 'records'} in the selected period · ${dateCoverage} ${comparisonStatus}`;
 }
 function configureDates() {
   const preset = document.getElementById('periodPreset').value;
@@ -1497,6 +1553,7 @@ document.getElementById('newAnalysisButton').addEventListener('click', () => {
     document.getElementById(button.getAttribute('aria-controls')).hidden = true;
   }
   for (const details of resultsExperience.querySelectorAll('details')) details.open = false;
+  showDateControls(false);
   clearFeedbackFilters();
   feedbackSort.value = 'newest';
   scope = defaultScope();

@@ -137,10 +137,10 @@ test('Visual Intelligence title and five native view controls precede the select
   const workspace=heading.closest('[data-workspace-view]');
   assert.equal(workspace.querySelector('.visual-header > button'),null);
   assert.equal(d.querySelector('[aria-controls="visualPanel"]'),null);
-  assert.equal(d.querySelector('#visualDateSlot summary').textContent.includes('Change dates'),true);
-  assert.match(d.getElementById('visualPeriods').textContent,/All Data.*Comparison off/);
+  assert.equal(d.querySelector('#visualDateSlot #changeDatesButton').textContent.includes('Change dates'),true);
+  assert.deepEqual([...d.querySelectorAll('.reporting-period-range')].map(node => node.textContent), ['All Data']);
   b.compare();
-  assert.match(d.getElementById('visualPeriods').textContent,/Current: 2026-07-01.*Previous: 2026-04-01/);
+  assert.match(d.getElementById('reportingPeriodMetrics').textContent, /Jul 1.*Sep 30, 2026.*Apr 1.*Jun 30, 2026/);
   const tabs=[...d.querySelectorAll('.visual-nav button')];
   assert.deepEqual(tabs.map(tab=>tab.textContent),['Sentiment Mix','Experience Concentration','Trend Movement','Digital → Assisted','Recurring Themes']);
   for(const tab of tabs){
@@ -367,8 +367,7 @@ test('Experience Intelligence shows dynamic coverage, compact movement and migra
     .map(id => Number(text(id)));
   assert.deepEqual(coverage(selected), [15, 15, 5]);
   assert.deepEqual(displayedCoverage(), coverage(selected));
-  assert.equal(text('intelligenceCurrentPeriod'), 'Current: 2026-07-03 – 2026-09-30 · 626 analyzed');
-  assert.equal(text('intelligencePreviousPeriod'), 'Previous: 2026-04-04 – 2026-07-02 · 556 analyzed');
+  assert.deepEqual([...workspace.querySelectorAll('.reporting-period-count')].map(node => node.textContent), ['1,200', '626', '556']);
 
   const movement = [...d.querySelectorAll('#movementSummary li')].map(row =>
     [row.querySelector('span').textContent, Number(row.querySelector('strong').textContent)]);
@@ -423,7 +422,7 @@ test('Experience Intelligence shows dynamic coverage, compact movement and migra
   assert.ok(narrow.establishedPresence.length > narrow.topTrends.length);
   assert.notEqual(narrow.emerging.length, selected.emerging.length);
   assert.deepEqual(displayedCoverage(), coverage(narrow));
-  assert.equal(text('intelligencePreviousPeriod'), 'Comparison is off');
+  assert.equal(workspace.querySelectorAll('.reporting-period-count').length, 2);
   assert.equal(text('movementSummary'), 'Comparison unavailable');
   assert.equal(workspace.querySelectorAll('.movement-signal').length, 0);
   assert.equal(text('intelligenceMigrationRate'), '0.0%');
