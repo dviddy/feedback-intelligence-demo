@@ -41,41 +41,53 @@
       </ul>
     </section>
     <div id="resultsExperience" hidden>
-    <div class="results-toolbar"><span>Demo dataset loaded <span aria-hidden="true">·</span> Synthetic feedback</span><div class="results-actions"><button id="downloadReportButton" type="button">Download Executive Report</button><button id="newAnalysisButton" type="button">New Analysis</button></div></div><p id="reportStatus" class="row-meta" role="status"></p>
-    <div class="page-heading"><p class="eyebrow">Executive experience overview</p><h1>See what members are experiencing.</h1>
-      <p>Synthetic feedback, organized into established themes, emerging experiences and evidence-backed journey opportunities.</p>
-      <div class="period-line"><span>Analysis period</span><strong id="activePeriod">Apr 1 – Sep 30, 2026</strong><span id="activeTotal">1,200 analyzed feedback records</span></div>
-    </div>
-    <nav class="section-nav" aria-label="Results sections"><a href="#executive-summary" data-workspace="executive-summary">Executive Summary</a><a href="#visual-intelligence" data-workspace="visual-intelligence">Visual Intelligence</a><a href="#experience-intelligence" data-workspace="experience-intelligence">Experience Intelligence</a><a href="#journey-mapping" data-workspace="journey-mapping">Journey Mapping</a><a href="#detailed-feedback" data-workspace="detailed-feedback">Detailed Feedback</a><a href="#about" data-workspace="about">About</a></nav>
-    <div id="workspaceDateHome">
-      <section id="workspaceDates" class="reporting-period" aria-labelledby="reportingPeriodHeading" hidden>
-        <div class="reporting-period-header">
-          <h2 id="reportingPeriodHeading">Reporting Period</h2>
+    <div class="results-toolbar">
+      <span id="resultsDatasetStatus">Demo dataset loaded <span aria-hidden="true">·</span> Synthetic feedback</span>
+      <div id="reportingPeriodToolbar" class="reporting-period-header" hidden>
+          <div class="reporting-period-context">
+            <span>Reporting period</span>
+            <strong id="reportingCurrentRange"></strong>
+            <span id="reportingComparisonRange" hidden></span>
+            <div class="reporting-period-total">
+              <span>Total feedback records: <b id="reportingDatasetTotal"></b></span>
+              <span aria-hidden="true">·</span>
+              <button id="toggleBreakdown" type="button" aria-expanded="false" aria-controls="datasetCoverage">View breakdown</button>
+            </div>
+          </div>
           <button id="changeDatesButton" type="button" aria-expanded="false" aria-controls="workspaceDateSlot">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><rect x="2" y="3.5" width="12" height="10.5" rx="1.5"/><path d="M5 2v3m6-3v3M2 7h12"/></svg>
             <span>Change dates</span>
           </button>
-        </div>
+      </div>
+      <div class="results-actions"><button id="downloadReportButton" type="button">Download Executive Report</button><button id="newAnalysisButton" type="button">New Analysis</button></div>
+    </div>
+    <p id="reportStatus" class="row-meta" role="status"></p>
+    <section id="workspaceDates" class="reporting-period" aria-label="Reporting period details" hidden>
+      <div id="datasetCoverage" hidden>
         <dl id="reportingPeriodMetrics" class="reporting-period-metrics"></dl>
         <div id="reportingPeriodDistribution" class="reporting-period-distribution" hidden>
           <div id="reportingPeriodBar" class="reporting-period-bar" aria-hidden="true"></div>
           <ul id="reportingPeriodLegend" class="reporting-period-legend" aria-label="Dataset distribution"></ul>
         </div>
+      </div>
         <section id="workspaceDateSlot" class="date-controls" hidden aria-labelledby="dateHeading"><h2 id="dateHeading">Date range</h2><p>Dates filter the included synthetic records.</p>
           <form id="periodForm"><div class="date-fields"><label>Selected period<select id="periodPreset"><option value="all">All Data</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="q3">Jul–Sep 2026</option><option value="custom">Custom dates</option></select></label>
           <label>From<input id="currentStart" type="date" value="2026-07-01" disabled></label><label>Through<input id="currentEnd" type="date" value="2026-09-30" disabled></label></div>
           <div class="date-fields"><label class="compare-check"><input id="compareEnabled" type="checkbox" disabled> Compare periods</label><label>Comparison<select id="comparisonPreset" disabled><option value="previous">Previous equal-length period</option><option value="q2">Apr–Jun 2026</option><option value="custom">Custom comparison</option></select></label><label>From<input id="comparisonStart" type="date" value="2026-04-01" disabled></label><label>Through<input id="comparisonEnd" type="date" value="2026-06-30" disabled></label><button type="submit" class="period-apply">Apply dates</button></div></form>
           <p id="dateStatus" role="status"></p><p id="dateError" role="alert" hidden></p>
         </section>
-      </section>
+    </section>
+    <div class="page-heading"><p class="eyebrow">Executive experience overview</p><h1>See what members are experiencing.</h1>
+      <p>Synthetic feedback, organized into established themes, emerging experiences and evidence-backed journey opportunities.</p>
+      <div class="period-line"><span>Analysis period</span><strong id="activePeriod">Apr 1 – Sep 30, 2026</strong><span id="activeTotal">1,200 analyzed feedback records</span></div>
     </div>
+    <nav class="section-nav" aria-label="Results sections"><a href="#executive-summary" data-workspace="executive-summary">Executive Summary</a><a href="#visual-intelligence" data-workspace="visual-intelligence">Visual Intelligence</a><a href="#experience-intelligence" data-workspace="experience-intelligence">Experience Intelligence</a><a href="#journey-mapping" data-workspace="journey-mapping">Journey Mapping</a><a href="#detailed-feedback" data-workspace="detailed-feedback">Detailed Feedback</a><a href="#about" data-workspace="about">About</a></nav>
     <section data-workspace-view="executive-summary" hidden class="summary-section" aria-labelledby="summaryHeading">
       <header class="executive-header">
         <div class="executive-banner">
           <h1 id="summaryHeading" tabindex="-1">Executive Summary</h1>
           <p>Key insights from member feedback and what to focus on next.</p>
         </div>
-        <div id="executiveDateSlot"></div>
       </header>
       <section class="executive-perspective" aria-labelledby="executivePerspectiveHeading">
         <h2 id="executivePerspectiveHeading">Executive Perspective</h2>
@@ -102,7 +114,6 @@
           <h1 id="visualHeading" tabindex="-1">Visual Intelligence</h1>
           <p>See how member experience signals are distributed, concentrated, and changing.</p>
         </div>
-        <div id="visualDateSlot"></div>
       </header>
       <div id="visualPanel"><div class="visual-nav" role="group" aria-label="Visual intelligence views">
         <button type="button" data-visual="sentiment" aria-pressed="true">Sentiment Mix</button>
@@ -118,7 +129,6 @@
           <h1 id="intelligenceHeading" tabindex="-1">Experience Intelligence</h1>
           <p>Understand recurring experiences, identify changing patterns, and explore the evidence behind each signal.</p>
         </div>
-        <div id="intelligenceDateSlot"></div>
       </header>
       <div class="intelligence-coverage">
         <article aria-labelledby="trendsHeading">
@@ -177,7 +187,6 @@
     <section data-workspace-view="journey-mapping" hidden class="journey-section" aria-labelledby="journeySectionHeading">
       <div class="section-heading journey-workspace-heading"><div><p class="eyebrow">Journey workspace</p><h2 id="journeySectionHeading" tabindex="-1">Journey Mapping</h2><p class="journey-subtitle">Explore the member journeys behind your biggest opportunities.</p></div>
       </div>
-      <div id="journeyDateSlot"></div>
       <div id="journeyKpis" class="journey-kpi-strip" aria-label="Selected-period feedback measures"></div>
       <article class="module journey-workflow" aria-labelledby="journeyHeading"><h3 id="journeyHeading">Journey opportunities</h3><p id="journeySummary" class="module-summary"></p><button type="button" class="module-toggle" aria-expanded="false" aria-controls="journeyPanel">Explore journeys</button><div id="journeyPanel" class="module-panel" hidden></div></article>
     </section>
@@ -187,7 +196,6 @@
         <h2 id="feedbackHeading" tabindex="-1">Detailed Feedback</h2>
         <p>Explore original member feedback and associated experience classifications.</p>
       </header>
-      <div id="feedbackDateSlot"></div>
       <form id="feedbackFilters" class="feedback-filters">
         <div class="feedback-search-row">
           <label>Search feedback<input id="feedbackSearch" type="search" placeholder="Comment, record ID, experience, touchpoint or source"></label>

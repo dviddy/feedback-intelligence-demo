@@ -1309,12 +1309,24 @@ function renderVisual(name) {
 // Workspace navigation changes visibility only; intelligence and local view state stay in place.
 const workspaceDates = document.getElementById('workspaceDates');
 const dateControls = document.getElementById('workspaceDateSlot');
+const datasetCoverage = document.getElementById('datasetCoverage');
+const toggleBreakdown = document.getElementById('toggleBreakdown');
+function showBreakdown(open) {
+  datasetCoverage.hidden = !open;
+  toggleBreakdown.setAttribute('aria-expanded', String(open));
+  toggleBreakdown.textContent = open ? 'Hide breakdown' : 'View breakdown';
+}
+toggleBreakdown.addEventListener('click', () => showBreakdown(datasetCoverage.hidden));
 const changeDatesButton = document.getElementById('changeDatesButton');
 function showDateControls(open) {
   dateControls.hidden = !open;
   changeDatesButton.setAttribute('aria-expanded', String(open));
 }
-changeDatesButton.addEventListener('click', () => showDateControls(dateControls.hidden));
+changeDatesButton.addEventListener('click', () => {
+  const open = dateControls.hidden;
+  showDateControls(open);
+  if (open) document.getElementById('periodPreset').focus();
+});
 const workspaceViews = new Map([...document.querySelectorAll('[data-workspace-view]')].map(view => [view.dataset.workspaceView, view]));
 const legacyWorkspaces = { summaryHeading:'executive-summary', visualHeading:'visual-intelligence', intelligenceHeading:'experience-intelligence', journeySectionHeading:'journey-mapping', feedbackHeading:'detailed-feedback', aboutHeading:'about' };
 let activeWorkspace = null;
@@ -1346,16 +1358,10 @@ function activateWorkspace(key, focus = true) {
     else link.removeAttribute('aria-current');
   }
   const isJourney = key === 'journey-mapping';
-  const dateSlots = {
-    'executive-summary': 'executiveDateSlot',
-    'visual-intelligence': 'visualDateSlot',
-    'experience-intelligence': 'intelligenceDateSlot',
-    'journey-mapping': 'journeyDateSlot',
-    'detailed-feedback': 'feedbackDateSlot'
-  };
-  const dateHome = document.getElementById(dateSlots[key] || 'workspaceDateHome');
-  if (workspaceDates.parentElement !== dateHome) dateHome.append(workspaceDates);
-  workspaceDates.hidden = !dateSlots[key];
+  const showReporting = key !== 'about';
+  document.getElementById('reportingPeriodToolbar').hidden = !showReporting;
+  workspaceDates.hidden = !showReporting;
+  document.getElementById('resultsDatasetStatus').hidden = showReporting;
   if (isJourney) {
     document.getElementById('journeyPanel').hidden = false;
     const toggle = document.querySelector('[aria-controls="journeyPanel"]');
@@ -1413,7 +1419,15 @@ function reportingDateRange([start, end]) {
   return periodDateFormat.formatRange(new Date(start), new Date(end));
 }
 function renderReportingPeriod(prior) {
+  const currentRange = scope.current ? reportingDateRange(scope.current) : 'All Data';
+  const comparisonRange = scope.comparison ? reportingDateRange(scope.comparison) : '';
+  document.getElementById('reportingCurrentRange').textContent = currentRange;
+  const comparisonLabel = document.getElementById('reportingComparisonRange');
+  comparisonLabel.hidden = !comparisonRange;
+  comparisonLabel.textContent = comparisonRange ? `vs. ${comparisonRange}` : '';
+
   const total = fixture.records.length;
+  document.getElementById('reportingDatasetTotal').textContent = format(total);
   const metrics = document.getElementById('reportingPeriodMetrics');
   metrics.replaceChildren();
   function metric(label, count, supporting, dates) {
@@ -1425,9 +1439,9 @@ function renderReportingPeriod(prior) {
   const share = count => total ? `${percent(count, total, 1)} of total feedback` : 'No feedback records';
   metric('Total Feedback Records', total, 'Full dataset');
   metric('Current Period', records.length, share(records.length),
-    scope.current ? reportingDateRange(scope.current) : 'All Data');
+    currentRange);
   if (scope.comparison) {
-    metric('Comparison Period', prior.length, share(prior.length), reportingDateRange(scope.comparison));
+    metric('Comparison Period', prior.length, share(prior.length), comparisonRange);
   }
 
   const distribution = document.getElementById('reportingPeriodDistribution');
@@ -1554,6 +1568,7 @@ document.getElementById('newAnalysisButton').addEventListener('click', () => {
   }
   for (const details of resultsExperience.querySelectorAll('details')) details.open = false;
   showDateControls(false);
+  showBreakdown(false);
   clearFeedbackFilters();
   feedbackSort.value = 'newest';
   scope = defaultScope();

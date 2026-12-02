@@ -34,7 +34,7 @@ test('Six independent workspaces expose exactly one primary view and one active 
     assert.equal(d.getElementById('downloadReportButton').closest('[data-workspace-view]'),null);
     const reporting = d.getElementById('workspaceDates');
     assert.equal(reporting.hidden, key === 'about');
-    if (key !== 'about') assert.equal(reporting.closest('[data-workspace-view]').dataset.workspaceView, key);
+    assert.equal(d.querySelector('.results-toolbar #reportingPeriodToolbar').hidden, key === 'about');
     assert.equal(d.querySelectorAll('#periodForm').length,1);assert.equal(d.activeElement.id,d.querySelector(`[data-workspace-view="${key}"]`).getAttribute('aria-labelledby'));
     assert.equal(dom.window.document.documentElement.scrollTop,0);
   }
@@ -108,8 +108,21 @@ test('Experience Intelligence uses the shared date form and retains inline inves
 
   nav('experience-intelligence');
   assert.equal(d.activeElement.id, 'intelligenceHeading');
-  assert.equal(d.querySelector('#intelligenceDateSlot #periodForm'), form);
-  const dateAction = d.querySelector('#workspaceDates #changeDatesButton');
+  assert.equal(d.querySelector('#workspaceDates #periodForm'), form);
+  const datasetCoverage = d.getElementById('datasetCoverage');
+  const breakdown = d.querySelector('.reporting-period-context #toggleBreakdown');
+  assert.equal(d.getElementById('reportingDatasetTotal').textContent, '1,200');
+  assert.equal(datasetCoverage.hidden, true);
+  assert.equal(breakdown.textContent, 'View breakdown');
+  breakdown.click();
+  assert.equal(datasetCoverage.hidden, false);
+  assert.equal(breakdown.textContent, 'Hide breakdown');
+  assert.equal(breakdown.getAttribute('aria-expanded'), 'true');
+  assert.ok(datasetCoverage.querySelector('#reportingPeriodDistribution'));
+  breakdown.click();
+  assert.equal(datasetCoverage.hidden, true);
+  assert.equal(breakdown.getAttribute('aria-expanded'), 'false');
+  const dateAction = d.querySelector('.results-toolbar #changeDatesButton');
   assert.equal(dateAction.textContent.trim(), 'Change dates');
   dateAction.click();
   assert.equal(d.getElementById('changeDatesButton').getAttribute('aria-expanded'), 'true');
@@ -145,7 +158,7 @@ test('Experience Intelligence uses the shared date form and retains inline inves
   assert.ok(firstRow);
 
   nav('visual-intelligence');
-  assert.equal(d.querySelector('#visualDateSlot #periodForm'), form);
+  assert.equal(d.querySelector('#workspaceDates #periodForm'), form);
   assert.equal(visual.querySelectorAll('[data-visual]').length, 5);
   assert.equal(visual.querySelector('.intelligence-preview'), null);
 
@@ -167,13 +180,13 @@ test('Experience Intelligence uses the shared date form and retains inline inves
   establishedToggle.click();
   assert.equal(established.hidden, true);
   assert.equal(panel.hidden, false);
-  assert.equal(d.querySelector('#intelligenceDateSlot #periodForm'), form);
+  assert.equal(d.querySelector('#workspaceDates #periodForm'), form);
   assert.equal(d.getElementById('changeDatesButton').getAttribute('aria-expanded'), 'true');
   await travel('forward');
   assert.deepEqual(visible(), ['visual-intelligence']);
 
   nav('executive-summary');
-  assert.equal(executive.querySelector('#executiveDateSlot #periodForm'), form);
+  assert.equal(d.querySelector('#workspaceDates #periodForm'), form);
   assert.equal(executive.querySelector('.intelligence-preview'), null);
   assert.equal(d.getElementById('downloadReportButton'), report);
   dom.window.close();

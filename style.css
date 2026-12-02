@@ -2707,33 +2707,51 @@ details[open] > .journey-v2-impact-summary .journey-v2-impact-chevron { transfor
   --period-current:#11293D;
   --period-comparison:#819DAD;
   --period-remaining:#D0D5D9;
-  margin:16px 0 24px;
-  padding:clamp(14px,2.4vw,24px);
-  border:1px solid var(--period-border);
-  border-radius:6px;
-  background:#F1F5F7;
+  margin:0 0 10px;
+  padding-bottom:8px;
+  border-bottom:1px solid var(--line);
   color:var(--period-current);
 }
 .reporting-period-header {
   display:flex;
   flex-wrap:wrap;
   align-items:center;
-  justify-content:space-between;
-  gap:10px 16px;
+  gap:4px 12px;
 }
-.reporting-period-header h2 { font-size:18px; color:inherit; }
+.reporting-period-context { display:grid; line-height:1.35; }
+.reporting-period-context span { font-size:12px; color:#45677A; }
+.reporting-period-context strong { font-size:15px; color:var(--navy); }
+#resultsExperience .results-toolbar:has(#reportingPeriodToolbar:not([hidden])) {
+  margin-bottom:0;
+  padding-bottom:2px;
+  border-bottom:0;
+}
+#resultsExperience:has(#reportingPeriodToolbar:not([hidden])) .executive-banner { padding-top:4px; }
+.reporting-period-total { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 5px; }
+#toggleBreakdown {
+  min-height:28px;
+  padding:0 2px;
+  border:0;
+  background:transparent;
+  color:var(--blue);
+  font-size:12px;
+  font-weight:600;
+  text-decoration:underline;
+  text-underline-offset:2px;
+}
+#datasetCoverage { padding:6px 0 4px; }
 #changeDatesButton {
   display:inline-flex;
   align-items:center;
   justify-content:center;
   gap:8px;
   min-height:44px;
-  padding:6px 14px;
+  padding:4px 10px;
   border:1px solid #819DAD;
   border-radius:5px;
   background:transparent;
   color:inherit;
-  font-size:14px;
+  font-size:13px;
   font-weight:600;
 }
 #changeDatesButton:hover { background:#E3EBF0; }
@@ -2742,7 +2760,7 @@ details[open] > .journey-v2-impact-summary .journey-v2-impact-chevron { transfor
   grid-auto-flow:column;
   grid-auto-columns:minmax(0,1fr);
   gap:0 18px;
-  margin:16px 0;
+  margin:4px 0 10px;
 }
 .reporting-period-metrics > div + div {
   border-inline-start:1px solid var(--period-border);
@@ -2756,29 +2774,32 @@ details[open] > .journey-v2-impact-summary .journey-v2-impact-chevron { transfor
   text-transform:uppercase;
 }
 .reporting-period-metrics dd {
-  display:grid;
-  gap:3px;
-  margin:4px 0 0;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:1px 8px;
+  margin:2px 0 0;
   color:#45677A;
-  font-size:14px;
+  font-size:13px;
 }
+.reporting-period-metrics dd > span:last-child { flex-basis:100%; }
 .reporting-period-count {
   color:var(--period-current);
-  font-size:32px;
+  font-size:21px;
   line-height:1.1;
   font-weight:600;
   font-variant-numeric:tabular-nums;
 }
 .reporting-period-range {
   color:var(--period-current);
-  font-size:18px;
+  font-size:14px;
   line-height:1.35;
   font-weight:500;
   white-space:normal;
 }
 .reporting-period-bar {
   display:flex;
-  height:6px;
+  height:4px;
   overflow:hidden;
   border-radius:3px;
 }
@@ -2790,7 +2811,7 @@ details[open] > .journey-v2-impact-summary .journey-v2-impact-chevron { transfor
   display:flex;
   flex-wrap:wrap;
   gap:4px 18px;
-  margin:8px 0 0;
+  margin:4px 0 0;
   padding:0;
   list-style:none;
   color:#45677A;
@@ -2800,17 +2821,18 @@ details[open] > .journey-v2-impact-summary .journey-v2-impact-chevron { transfor
 .reporting-period-legend li > span:first-child { width:8px; height:8px; border-radius:2px; }
 .reporting-period-legend strong { color:var(--period-current); }
 .reporting-period .date-controls {
-  margin:16px 0 0;
-  padding:16px 0 0;
+  margin:8px 0 0;
+  padding:12px 0 0;
   border:0;
   border-top:1px solid var(--period-border);
 }
 .reporting-period .date-fields label { max-width:100%; }
 @media(max-width:650px) {
-  .reporting-period-metrics { grid-auto-flow:row; gap:10px; }
+  .reporting-period-header { width:100%; }
+  .reporting-period-metrics { grid-auto-flow:row; gap:6px; }
   .reporting-period-metrics > div + div {
     border-inline-start:0;
     border-top:1px solid var(--period-border);
-    padding:10px 0 0;
+    padding:6px 0 0;
   }
 }
