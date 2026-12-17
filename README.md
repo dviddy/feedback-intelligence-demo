@@ -41,3 +41,9 @@ Top 3/Top 5 continue ranking the main analysis. Only supported selected experien
 ## Executive report
 
 After loading the demo, **Download Executive Report** in the results toolbar prepares a local PDF from the applied date period, using the shared vector PDF renderer and the existing deterministic public projections. It includes synthetic-demo disclosure, current metrics, comparison context where configured, evidence excerpts and already-generated supported journeys. Separate journey evidence never contributes to analysis totals. Empty periods disable export. No report request is sent to a server or API.
+
+## Strategic Intelligence
+
+**Strategic Intelligence** opens in a separate tab from the demo header or Executive Summary. **Executive Walkthrough** presents a read-only planning scenario with fixed synthetic evidence periods. **Interactive Planning** starts with an empty fictional session and guides assessment, initiative development, measurement, approval and roadmap release. The analytics period and planning session are independent. Refresh or close the planning tab to clear the session.
+
+After release, open **Executive report and export** in the Strategic roadmap. Select a released revision, then choose **Print / save PDF** or **Download roadmap CSV**. Each export uses the initiative, measurement and evidence revisions associated with that release. The strategic roadmap report and the analytics Executive Report are separate exports.

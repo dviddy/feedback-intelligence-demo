@@ -59,6 +59,26 @@ test('static entry, safe relative asset paths, and synthetic disclosure', () => 
   assert.ok(!/href="\/(?!\/)/.test(html));
   assert.ok(!/PDF Executive Report|Emerging Momentum|localStorage|sessionStorage|indexedDB/i.test(html + code));
 });
+test('Strategic Intelligence is available from launch and Executive Summary as an independent demo', () => {
+  const { dom, document } = browser({ load: false });
+  const links = [...document.querySelectorAll('a.strategic-entry')];
+  assert.equal(links.length, 2);
+  assert.ok(links[0].closest('.site-header'));
+  assert.ok(links[1].closest('[data-workspace-view="executive-summary"]'));
+  for (const link of links) {
+    assert.equal(link.href, 'https://dviddy.github.io/feedback-intelligence-demo/strategic-intelligence/index.html');
+    assert.equal(link.target, '_blank');
+    assert.ok(link.relList.contains('noopener'));
+    assert.equal(link.hasAttribute('data-workspace'), false);
+  }
+  const planning = new JSDOM(read('strategic-intelligence/index.html'), { url: links[0].href });
+  assert.equal(planning.window.document.querySelector('.masthead .brand').href,
+    'https://dviddy.github.io/feedback-intelligence-demo/index.html');
+  assert.equal(planning.window.document.querySelector('link[href$="assets/brand.css"]').href,
+    document.querySelector('link[href="assets/brand.css"]').href);
+  planning.window.close();
+  dom.window.close();
+});
 test('1,200 synthetic records cover exactly six consecutive months', () => {
   assert.equal(data.meta.synthetic, true);
   assert.equal(records.length, 1200);
@@ -279,7 +299,8 @@ test('demo renders compact executive modules and interactions without API calls'
 });
 test('public file scope excludes private backend, credentials and provider calls', () => {
   const files = ['index.html','style.css','demo.js','data/demo-data.js','data/recurring-language.js',
-    'presentation.js','data/journey-provenance.js','journey-model.js','executive-report-pdf.js','executive-report-adapter.js','scripts/generate-data.mjs','scripts/voice-library.mjs','scripts/voice-endings.mjs','README.md'];
+    'presentation.js','data/journey-provenance.js','journey-model.js','executive-report-pdf.js','executive-report-adapter.js','scripts/generate-data.mjs','scripts/voice-library.mjs','scripts/voice-endings.mjs','README.md','assets/brand.css',
+    ...fs.readdirSync(path.join(root, 'strategic-intelligence')).map(name => `strategic-intelligence/${name}`)];
   for (const file of files) {
     const text = read(file);
     assert.ok(!/sk-[A-Za-z0-9_-]{20,}|OPENAI_API_KEY|BEGIN PRIVATE KEY|api\.openai\.com|localhost:\d+/i.test(text), file);

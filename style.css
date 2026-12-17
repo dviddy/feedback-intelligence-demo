@@ -2836,3 +2836,47 @@ details[open] > .journey-v2-impact-summary .journey-v2-impact-chevron { transfor
     padding:6px 0 0;
   }
 }
+
+/* Shared identity with the standalone Strategic Intelligence demo. */
+body { font-family: var(--brand-ui); }
+.launch-hero h1, .executive-banner h1, .journey-workspace-heading h2, .feedback-heading h2, .about-hero h2 {
+  font-family: var(--brand-display);
+  font-weight: 400;
+}
+.executive-banner h1, .journey-workspace-heading h2, .feedback-heading h2 { color: var(--brand-deep); }
+.journey-workspace-heading h2, .feedback-heading h2 { font-size: clamp(32px, 4.5vw, 48px); letter-spacing: -.035em; }
+.about-section { --about-navy: var(--brand-deep); }
+.header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px 18px;
+  min-width: 0;
+  margin-inline-start: auto;
+}
+.header-actions .header-note { margin-inline-start: 0; }
+.header-actions .strategic-entry, .summary-section .workspace-next .strategic-entry {
+  padding: 7px 11px;
+  border: 1px solid #b8cac3;
+  border-radius: 6px;
+  background: var(--brand-mint);
+  color: var(--brand-deep);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+}
+.header-actions .strategic-entry:hover, .summary-section .workspace-next .strategic-entry:hover {
+  border-color: var(--brand-teal);
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+body:has(#startExperience:not([hidden])) .header-actions .strategic-entry {
+  background: #eaf3ef12;
+  border-color: #aecfb977;
+  color: #eff8f3;
+}
+@media(max-width:600px) {
+  .header-actions .strategic-entry { text-align: center; }
+  .summary-section .workspace-next .strategic-entry { padding: 11px 12px; }
+}

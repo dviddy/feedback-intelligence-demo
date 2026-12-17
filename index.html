@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light">
-  <link rel="icon" href="data:,">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Feedback Intelligence | Executive Experience Overview</title>
+  <link rel="stylesheet" href="assets/brand.css">
   <link rel="stylesheet" href="style.css">
   <script src="data/demo-data.js" defer></script>
   <script src="data/recurring-language.js" defer></script>
@@ -22,7 +23,10 @@
   <a class="skip-link" href="#main">Skip to main content</a>
   <header class="site-header"><div class="header-inner">
     <div class="product-mark" aria-hidden="true"><i></i><i></i><i></i></div><a class="brand brand-home" href="#executive-summary" data-workspace="executive-summary" aria-label="Feedback Intelligence home"><strong>Feedback Intelligence</strong><span>Member &amp; Customer Experience Analytics</span></a>
-    <div class="header-note">Demo environment <span aria-hidden="true">·</span> Synthetic feedback data</div>
+    <div class="header-actions">
+      <a class="strategic-entry" href="strategic-intelligence/index.html" target="_blank" rel="noopener" aria-label="Strategic Intelligence (opens in a new tab)">Strategic Intelligence <span aria-hidden="true">↗</span></a>
+      <div class="header-note">Demo environment <span aria-hidden="true">·</span> Synthetic feedback data</div>
+    </div>
   </div></header>
   <main id="main" class="shell" tabindex="-1">
     <section id="startExperience" class="start-experience" aria-labelledby="startHeading">
@@ -49,7 +53,7 @@
             <strong id="reportingCurrentRange"></strong>
             <span id="reportingComparisonRange" hidden></span>
             <div class="reporting-period-total">
-              <span>Total feedback records: <b id="reportingDatasetTotal"></b></span>
+              <span>Demo dataset: <b id="reportingDatasetTotal"></b> records</span>
               <span aria-hidden="true">·</span>
               <button id="toggleBreakdown" type="button" aria-expanded="false" aria-controls="datasetCoverage">View breakdown</button>
             </div>
@@ -105,7 +109,12 @@
         <div id="summaryMetrics" class="metrics" aria-live="polite"></div>
       </section>
       <section id="positiveSignals" class="positive-signals" aria-labelledby="positiveSignalsHeading"></section>
-      <div id="summaryExperiences" class="summary-experiences"></div><div class="workspace-next"><a href="#experience-intelligence" data-workspace="experience-intelligence">Explore Experience Intelligence →</a><a href="#journey-mapping" data-workspace="journey-mapping">Open Journey Mapping →</a></div>
+      <div id="summaryExperiences" class="summary-experiences"></div>
+      <div class="workspace-next">
+        <a href="#experience-intelligence" data-workspace="experience-intelligence">Explore Experience Intelligence →</a>
+        <a href="#journey-mapping" data-workspace="journey-mapping">Open Journey Mapping →</a>
+        <a class="strategic-entry" href="strategic-intelligence/index.html" target="_blank" rel="noopener" aria-label="Open Strategic Intelligence (opens in a new tab)">Open Strategic Intelligence <span aria-hidden="true">↗</span></a>
+      </div>
       <details class="summary-detail"><summary>View sentiment, effort and priority distribution</summary><div id="distribution" class="distribution"></div></details>
     </section>
     <section data-workspace-view="visual-intelligence" hidden class="visual-section" aria-labelledby="visualHeading">
@@ -185,7 +194,7 @@
       </article>
     </section>
     <section data-workspace-view="journey-mapping" hidden class="journey-section" aria-labelledby="journeySectionHeading">
-      <div class="section-heading journey-workspace-heading"><div><p class="eyebrow">Journey workspace</p><h2 id="journeySectionHeading" tabindex="-1">Journey Mapping</h2><p class="journey-subtitle">Explore the member journeys behind your biggest opportunities.</p></div>
+      <div class="section-heading journey-workspace-heading"><div><h2 id="journeySectionHeading" tabindex="-1">Journey Mapping</h2><p class="journey-subtitle">Explore the member journeys behind your biggest opportunities.</p></div>
       </div>
       <div id="journeyKpis" class="journey-kpi-strip" aria-label="Selected-period feedback measures"></div>
       <article class="module journey-workflow" aria-labelledby="journeyHeading"><h3 id="journeyHeading">Journey opportunities</h3><p id="journeySummary" class="module-summary"></p><button type="button" class="module-toggle" aria-expanded="false" aria-controls="journeyPanel">Explore journeys</button><div id="journeyPanel" class="module-panel" hidden></div></article>
@@ -237,6 +246,7 @@
           <li><h4>Visual Intelligence</h4><p>Explore sentiment, experience concentration, recurring language and channel movement.</p></li>
           <li><h4>Experience Intelligence</h4><p>Investigate established trends and emerging member experiences.</p></li>
           <li><h4>Journey Mapping</h4><p>Understand member friction, emotional journeys, outcomes, improvement opportunities and potential business impact.</p></li>
+          <li><h4>Strategic Intelligence</h4><p>Review a fictional roadmap or practice assessing opportunities, approving initiatives and reporting on a released plan.</p></li>
           <li><h4>Detailed Feedback</h4><p>Search, filter and investigate original feedback with associated analytical classifications.</p></li>
         </ol>
       </section>
