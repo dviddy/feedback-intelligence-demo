@@ -24,7 +24,7 @@
   <header class="site-header"><div class="header-inner">
     <div class="product-mark" aria-hidden="true"><i></i><i></i><i></i></div><a class="brand brand-home" href="#executive-summary" data-workspace="executive-summary" aria-label="Feedback Intelligence home"><strong>Feedback Intelligence</strong><span>Member &amp; Customer Experience Analytics</span></a>
     <div class="header-actions">
-      <a class="strategic-entry" href="strategic-intelligence/index.html" target="_blank" rel="noopener" aria-label="Strategic Intelligence (opens in a new tab)">Strategic Intelligence <span aria-hidden="true">↗</span></a>
+      <a class="strategic-entry" href="strategic-intelligence/index.html" target="_blank" rel="noopener" aria-label="Strategic Intelligence (opens in a new tab)" title="Opens in a new tab">Strategic Intelligence <span aria-hidden="true">↗</span></a>
       <div class="header-note">Demo environment <span aria-hidden="true">·</span> Synthetic feedback data</div>
     </div>
   </div></header>
@@ -38,11 +38,18 @@
           <p class="launch-disclosure">Public demo · Synthetic feedback only</p>
         </div>
       </div>
-      <ul class="launch-values" aria-label="Product benefits">
-        <li>Understand trends</li>
-        <li>Prioritize what matters</li>
-        <li>Improve the experience</li>
-      </ul>
+      <section class="launch-guide" aria-labelledby="launchGuideHeading">
+        <header class="launch-guide-header">
+          <h2 id="launchGuideHeading">Start here</h2>
+          <a href="#about" data-workspace="about">About this demo <span aria-hidden="true">→</span></a>
+        </header>
+        <ol class="launch-guide-steps">
+          <li><h3>Review the findings</h3><p>Load the demo dataset. Start in Executive Summary, then follow a finding into its supporting feedback.</p></li>
+          <li><h3>Explore the roadmap</h3><p>Open Strategic Intelligence in a new tab. Use Executive Walkthrough to see a sample roadmap, or Interactive Planning to try approval and release.</p></li>
+          <li><h3>Try the exports</h3><p>Download the analytics Executive Report as a PDF. After releasing a roadmap in Interactive Planning, use its separate PDF and CSV exports.</p></li>
+        </ol>
+        <p class="launch-guide-note">Interactive Planning uses fictional decisions in your browser tab. Refreshing clears that session.</p>
+      </section>
     </section>
     <div id="resultsExperience" hidden>
     <div class="results-toolbar">
@@ -113,7 +120,7 @@
       <div class="workspace-next">
         <a href="#experience-intelligence" data-workspace="experience-intelligence">Explore Experience Intelligence →</a>
         <a href="#journey-mapping" data-workspace="journey-mapping">Open Journey Mapping →</a>
-        <a class="strategic-entry" href="strategic-intelligence/index.html" target="_blank" rel="noopener" aria-label="Open Strategic Intelligence (opens in a new tab)">Open Strategic Intelligence <span aria-hidden="true">↗</span></a>
+        <a class="strategic-entry" href="strategic-intelligence/index.html" target="_blank" rel="noopener" aria-label="Open Strategic Intelligence (opens in a new tab)" title="Opens in a new tab">Open Strategic Intelligence <span aria-hidden="true">↗</span></a>
       </div>
       <details class="summary-detail"><summary>View sentiment, effort and priority distribution</summary><div id="distribution" class="distribution"></div></details>
     </section>

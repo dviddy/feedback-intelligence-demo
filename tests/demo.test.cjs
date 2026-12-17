@@ -564,7 +564,7 @@ test('generic personal-path guard detects home locations without depending on a 
   }
 });
 
-test('PD.2L.1 launch uses approved copy, one reusable entry CTA and three plain value statements', () => {
+test('launch keeps one primary action and provides an executive quick start', () => {
   const {dom, document:d, requests} = browser({load:false});
   const launch=d.getElementById('startExperience');
   assert.equal(d.getElementById('startHeading').textContent, 'Insights from feedback.A better experience for your members.');
@@ -572,12 +572,18 @@ test('PD.2L.1 launch uses approved copy, one reusable entry CTA and three plain 
   assert.equal(launch.querySelectorAll('button').length,1);
   const cta=launch.querySelector('.product-entry > .product-entry-cta');
   assert.equal(cta.textContent,'Load Demo Dataset →'); assert.equal(cta.disabled,false); assert.equal(cta.type,'button');
-  assert.deepEqual([...launch.querySelectorAll('.launch-values li')].map(e=>e.textContent), ['Understand trends','Prioritize what matters','Improve the experience']);
-  assert.equal(launch.querySelectorAll('svg, img, i, input, textarea, form, a').length,0);
+  const guide=launch.querySelector('.launch-guide');
+  assert.deepEqual([...guide.querySelectorAll('h3')].map(e=>e.textContent), ['Review the findings','Explore the roadmap','Try the exports']);
+  assert.match(guide.textContent,/Strategic Intelligence in a new tab.*Interactive Planning/s);
+  assert.match(guide.textContent,/PDF and CSV exports.*Refreshing clears that session/s);
+  assert.equal(launch.querySelectorAll('svg, img, i, input, textarea, form').length,0);
   assert.doesNotMatch(launch.textContent,/sign in|log in|Analyze One Comment|upload/i);
   assert.equal(d.querySelector('input[type=file], input[type=password]'),null);
   assert.match(d.querySelector('meta[http-equiv="Content-Security-Policy"]').content,/connect-src 'none'.*form-action 'none'/);
   assert.match(read('style.css'),/\.product-entry-cta:focus-visible/);
+  guide.querySelector('a[data-workspace="about"]').click();
+  assert.equal(launch.hidden,true);
+  assert.equal(d.querySelector('[data-workspace-view="about"]').hidden,false);
   assert.deepEqual(requests,[]); dom.window.close();
 });
 
