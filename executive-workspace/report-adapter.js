@@ -84,15 +84,15 @@
         highPriorityPercent:pct(s.priority.High,s.total), digitalAssistedPercent:pct(s.migrated,s.eligibleDigital,1) };
     };
     const classification = view => ({ establishedTrends:view.summary.established, emergingExperiences:view.summary.emerging,
-      unclassifiedSignals:'unavailable (assignments absent in this synthetic fixture)' });
+      unclassifiedSignals:view.needsMoreEvidence.count });
     const migration = view => ({ eligible:view.migration.eligible, migrated:view.migration.migrated,
       rate:pct(view.migration.migrated,view.migration.eligible,1),
       origins:view.migration.origins.map(row => ({name:row.name,count:row.eligible})).filter(row => row.count),
       destinations:view.migration.destinations.map(row => ({name:row.name,count:row.migrated})).filter(row => row.count),
-      drivers:view.migration.drivers.map(row => ({name:row.name,count:row.migrated})) });
+      drivers:view.migration.drivers.map(row => ({name:row.name,count:row.migrated})), reviewed:view.migration.reviewed || [] });
     const period = range => range ? {startDate:range[0],endDate:range[1]} : null;
     const k = summary(data);
-    k.narrative = `Synthetic demo - precomputed feedback, not live analysis. ${k.total.toLocaleString('en-US')} feedback records are represented. ${k.negativePercent}% reflect negative experiences, ${k.highEffortPercent}% involve high effort, and ${k.highPriorityPercent}% are high priority. ${data.summary.established} Established Trends; ${data.summary.emerging} provisional Emerging Experiences. Needs More Evidence is unavailable in this fixture.`;
+    k.narrative = `Saved fabricated feedback - no new AI processing. ${k.total.toLocaleString('en-US')} feedback records are represented. ${k.negativePercent}% reflect negative experiences, ${k.highEffortPercent}% involve high effort, and ${k.highPriorityPercent}% are high priority. ${data.summary.established} Established Trends; ${data.summary.emerging} provisional Emerging Experiences. Unclassified signals are disclosed separately.`;
     const topTrends = data.topTrends.slice(0,5).map(row => {
       const supporting = row.recordIds.map(id=>byId.get(id));
       return { id:row.id,name:row.name,count:row.count,negativePercent:pct(supporting.filter(r=>r.sentiment==='Negative').length,row.count),
@@ -108,7 +108,7 @@
     const emerging = data.emerging.map(row=>({name:row.name,gapType:row.gap,count:row.count,
       taxonomyContext:row.coverage,evidence:evidence(row.evidenceIds).slice(0,1)}));
     const journeyItems = journeys.map(row=>({name:row.painPoint,journey:row.name || row.painPoint,
-      goal:'Separate authored synthetic stage evidence; excluded from analysis totals.',
+      goal:'Saved categorized stage observations; no linked member sequence or outcome inferred.',
       stages:row.stages.map(stage=>({name:stage.stageLabel,count:stage.recordIds.length,highEffort:stage.effort.High,highPriority:stage.priority.High})),
       evidence:evidence(row.recordIds).slice(0,1)}));
     const language = data.recurringLanguage.slice(0,6).map(row=>({theme:row.name,experienceType:row.kind,count:row.count,
@@ -116,7 +116,7 @@
     const appendix = [...new Map([...topTrends,...movementItems,...emerging,...journeyItems,...language]
       .flatMap(row=>row.evidence).map(row=>[row.record,row])).values()];
     return {metadata:{generatedAt:new Date(generatedAt).toISOString(),total:k.total,
-      period:{...period(data.scope.current || [data.meta.startDate,data.meta.endDate]),dated:k.total,undated:0},
+      period:{...period(data.scope.current || [data.meta.startDate,data.meta.endDate]),dated:data.records.filter(row=>row.date).length,undated:data.records.filter(row=>!row.date).length},
       periodSelection:{currentLabel,currentRange:period(data.scope.current),comparisonRange:period(data.scope.comparison),
         coverage:coverage || {datedRecordCount:data.records.length,totalRecordCount:data.records.length,undatedRecordCount:0}},
       sources:[...new Set(data.records.map(row=>row.source))]},executiveSummary:k,
@@ -128,9 +128,9 @@
       journeys:journeyItems,journeysV2:journeysV2.map(journeySection),recurringLanguage:language,evidence:appendix,
       methodology:(journeysV2.length ? 'Synthetic demo. Feedback content is precomputed and synthetic; no institution data or live analysis is included. '
         : 'Synthetic demo. All content is precomputed synthetic feedback; no institution data or live analysis is included. ')
-        + 'Metrics, rankings, classifications and evidence are the existing selected-period public projections. Emerging Experiences remain provisional. Needs More Evidence is unavailable because assignments are absent, not a zero. Date comparisons are descriptive. '
-        + (journeysV2.length ? 'Generated V2 journeys use separately authored synthetic evidence and never change analysis totals. Main-analysis metrics describe feedback records. Journey metrics describe eligible synthetic journeys or recorded interactions. Any financial scenarios use user-entered assumptions. '
-          : 'Journey evidence comes from a separate 150-record authored synthetic fixture and never changes analysis totals. ')
+        + 'Metrics, rankings, classifications and evidence are the shared selected-period validated projections. Emerging Experiences remain provisional. Unclassified signal counts describe signal dispositions. Digital eligibility uses historical digital-touchpoint rule; friction-specific eligibility awaits review. Date comparisons are descriptive. '
+        + (journeysV2.length ? 'Generated linked journeys use explicitly authored metadata connected to existing analyzed feedback records. Linked cohorts never change feedback totals. Main-analysis metrics describe feedback records. Journey metrics describe eligible synthetic journeys or recorded interactions. Any financial scenarios use user-entered assumptions. '
+          : 'Journey stage observations use saved analysis records; linked episode and outcome measures are unavailable. ')
         + 'Reports are generated locally without API requests.' + (journeysV2.length ? '' : ' Metrics describe feedback records, not all members or interactions.')};
   }
   const api = { build };

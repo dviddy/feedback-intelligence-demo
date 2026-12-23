@@ -1,0 +1,12 @@
+/* Strategy printing is explicitly scoped to the selected released fabricated report. */
+.fi-strategy-print { display:none; }
+@media print {
+  body[data-fi-strategy-print] > :not(.fi-strategy-print) { display:none !important; }
+  body[data-fi-strategy-print] .fi-strategy-print { display:block !important; color:#263a40; font:10pt/1.45 system-ui,sans-serif; }
+  .fi-strategy-print .report-cover { border-bottom:2px solid #25645b; padding-bottom:1rem; }
+  .fi-strategy-print .report-detail { break-inside:avoid; }
+  .fi-strategy-print .report-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; overflow-wrap:anywhere; }
+  .fi-strategy-print dt { font-weight:700; }
+  .fi-strategy-print dd { margin:0; }
+  .fi-strategy-print h3,.fi-strategy-print h4,.fi-strategy-print h5 { break-after:avoid; }
+}

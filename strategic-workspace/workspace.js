@@ -1,11 +1,43 @@
-(() => {
+/* Public Strategic Intelligence controller adapted to an authorized fabricated snapshot. */
+(function(root) {
+  root.mountStrategicWorkspace = function(host, snapshot, strategic, {publicDemo = false} = {}) {
+  const shadow=host.attachShadow({mode:'open'});
+  const owner=host.ownerDocument;
+  const style=owner.createElement('link');
+  style.rel='stylesheet'; style.href=publicDemo ? './strategic-workspace/preview.css' : '/strategic-workspace/preview.css';
+  const body=owner.createElement('div');
+  body.className='strategic-body';
+  body.innerHTML='<main class="shell"><div id="preview"></div><div id="preview-announcement" class="screen-reader" role="status"></div></main><dialog id="opportunity-dialog" aria-labelledby="case-title"></dialog>';
+  shadow.append(style,body);
+  const document={getElementById:id=>shadow.getElementById(id),querySelector:selector=>shadow.querySelector(selector),createElement:tag=>owner.createElement(tag)};
+  const window=root;
+  let printSurface, printTimer;
+  function clearPrint() {
+    if(printTimer) root.clearTimeout(printTimer);
+    printSurface?.remove();
+    printSurface=undefined;
+    owner.body.removeAttribute('data-fi-strategy-print');
+    root.removeEventListener('afterprint',clearPrint);
+  }
+  function printReport(reportBody) {
+    if(!host.isConnected || !reportBody.isConnected) return;
+    clearPrint();
+    printSurface=owner.createElement('div');
+    printSurface.className='fi-strategy-print';
+    printSurface.append(reportBody.cloneNode(true));
+    owner.body.append(printSurface);
+    owner.body.setAttribute('data-fi-strategy-print','');
+    root.addEventListener('afterprint',clearPrint,{once:true});
+    printTimer=root.setTimeout(clearPrint,60000);
+    try { root.print(); } catch(error) { clearPrint(); throw error; }
+  }
   const mount = document.getElementById('preview');
   const dialog = document.getElementById('opportunity-dialog');
   const dateOptions = { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' };
   const fullDate = new Intl.DateTimeFormat('en-US', dateOptions);
   const month = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short' });
   const asDate = value => new Date(value);
-  const range = ([start, end]) => fullDate.formatRange(asDate(start), asDate(end));
+  const range = period => period ? fullDate.formatRange(asDate(period[0]), asDate(period[1])) : 'Unavailable / not selected';
   const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
   const announcement = document.getElementById('preview-announcement');
   let model;
@@ -28,7 +60,11 @@
   const cards = (entries, className = 'status-grid') => node('dl', { class: className },
     ...entries.map(([label, value, detail]) => node('div', { class: 'summary-card' },
       node('dt', {}, label), node('dd', {}, value, ...(detail ? [node('span', {}, detail)] : [])))));
-  const link = (href, text, className = 'text-link') => node('a', { href, class: className }, text);
+  const link = (href, text, className = 'text-link') => {
+    const anchor=node('a',{href,class:className},text);
+    anchor.addEventListener('click',event=>{event.preventDefault(); shadow.querySelector(href)?.scrollIntoView?.({block:'start'});});
+    return anchor;
+  };
   const countPhrase = (count, unit) => `${count} ${unit}${count === 1 ? '' : 's'}`;
   function button(text, handler, options = {}) {
     const element = node('button', { type: 'button', ...options }, text);
@@ -72,8 +108,7 @@
 
   function supportSummary(item) {
     if (!item.analysis) return 'Qualifying evidence unavailable';
-    const { supportingJourneyCount: episodes, supportingObservationCount: observations } = item.analysis.evidenceStrength;
-    return `${countPhrase(observations, 'interaction')} across ${countPhrase(episodes, 'episode')}`;
+    return item.impact;
   }
 
   function summaryMetrics(model, snapshot) {
@@ -91,34 +126,37 @@
 
   function overview(model, snapshot) {
     const labels = ['Identified opportunities', 'Approved leadership actions', 'Scheduled initiatives', 'Deferred proposals'];
-    const summary = summaryMetrics(model, snapshot);
+    const state = snapshot || planning.snapshot();
+    const summary = summaryMetrics(model, state);
+    const context = state.contexts.at(-1);
 
     return node('section', { class: 'executive', 'aria-labelledby': 'preview-title' },
       node('div', {},
         node('h1', { id: 'preview-title' }, 'Strategic Intelligence'),
         node('p', { class: 'institution' }, model.context.institution),
-        node('p', { class: 'executive-note' }, 'Fictional institution · Simulated leadership decisions')),
+        node('p', { class: 'executive-note' }, 'Fabricated feedback · Human-entered illustrative planning decisions')),
       node('dl', { class: 'periods', 'aria-label': 'Reporting periods' },
         field('Current period', range(model.evidenceReceipt.current)),
         field('Comparison period', range(model.evidenceReceipt.comparison))),
       cards(labels.map((label, index) => [label, String(summary[index])]), 'summary-metrics'),
       ...(!snapshot ? [node('details', { class: 'institution-details' },
         node('summary', {}, 'Institution context'),
-        fields([['Priorities', model.context.priorities], ['Constraints', model.context.constraints],
-          ['Provenance', model.context.provenance]]))] : []));
+        fields([['Strategic objectives', context?.data.objectives || 'Awaiting human input'],
+          ['Priorities', context?.data.priorities || model.context.priorities], ['Constraints', context?.data.constraints || model.context.constraints],
+          ['Resources', context?.data.resources || 'Awaiting human input'], ['Provenance', context ? 'Human-entered simulated context v' + context.revision : model.context.provenance]]))] : []));
   }
 
   function opportunityCards(model, snapshot) {
     return node('section', { id: 'opportunities', 'aria-labelledby': 'opportunities-title' },
       node('div', { class: 'section-heading opportunities-heading' },
         node('h2', { id: 'opportunities-title' }, 'What should leadership consider?'),
-        link('#roadmap', snapshot ? 'View strategic roadmap' : 'View approved roadmap')),
+        link('#roadmap', 'View strategic roadmap')),
       node('div', { class: 'card-grid' }, ...model.cases.map(item => {
         const open = button('Review opportunity', event => openCase(item, model, event.currentTarget),
           { id: `open-${item.id}`, class: 'outline', 'aria-label': `Review opportunity: ${item.label}`, 'aria-haspopup': 'dialog' });
         return node('article', { class: 'opportunity-card', 'data-case': item.id },
           node('div', { class: 'card-top' }, node('p', { class: 'case-label' }, item.label),
-            snapshot ? planning.opportunityBadge(item, snapshot) : status(item)),
+            planning.opportunityBadge(item, snapshot || planning.snapshot())),
           node('h3', {}, item.title),
           node('p', { class: 'card-evidence' }, supportSummary(item)),
           node('p', { class: 'card-next' }, snapshot
@@ -129,25 +167,15 @@
   }
 
   function roadmap(model) {
-    const { plan } = model;
-    const jump = (item, label) => button(label, event => openCase(
-      model.cases.find(row => row.id === item.id), model, event.currentTarget, 'Initiative'),
-    { class: 'text-link', 'aria-haspopup': 'dialog' });
-    const scheduled = plan.scheduled.map(row => ({
-      ...row, id: row.item.id, title: jump(row.item, row.item.initiative.title), owner: row.item.initiative.owner,
-    }));
-    const list = (title, items) => node('section', { class: 'plan-list' },
-      node('h3', {}, title), ...(items.length ? items.map(item => node('div', { class: 'secondary-plan', 'data-case': item.id },
-        jump(item, item.initiative.title),
-        node('p', { class: 'muted' }, item.next))) : [paragraph('No items in this section.')]));
-
-    const release = plan.released
-      ? `Simulated release by the fictional COO · ${fullDate.format(asDate(model.roadmap.date))}`
-      : 'Simulated roadmap release unavailable';
-    return node('section', { id: 'roadmap' }, titled('Approved roadmap', release),
-      calendar(plan.months, scheduled, plan.totalDays),
-      node('div', { class: 'plan-grid' }, list('Approved · unscheduled', plan.unscheduled),
-        list('Deferred proposals', plan.deferred)));
+    const latest=planning.snapshot().releases.at(-1);
+    if(!latest) return node('section',{id:'roadmap'},titled('Strategic roadmap','No roadmap release in this planning session.'),
+      paragraph('Human decisions and release are recorded in Interactive Planning.'));
+    const timeline=window.STRATEGIC_PLANNING.timeline(latest.items);
+    const unscheduled=latest.items.filter(item=>item.proposal.timing==='Unscheduled');
+    return node('section',{id:'roadmap'},titled('Strategic roadmap','Read-only view of released simulated roadmap v'+latest.revision),
+      ...(timeline.scheduled.length ? [planningTimeline(timeline)] : [paragraph('No scheduled initiatives in this release.')]),
+      block('Released · unscheduled',...(unscheduled.length ? unscheduled.map(item=>paragraph(item.proposal.name+' · '+item.proposal.owner)) : [paragraph('No items in this section.')])),
+      paragraph('Release decision: '+latest.actor+' · '+latest.rationale));
   }
 
   function calendar(bands, scheduled, totalDays) {
@@ -174,7 +202,7 @@
     });
     return node('div', { class: 'calendar' },
       node('div', { class: 'timeline-row timeline-header' }, node('h3', {}, 'Scheduled · ' + year), axis),
-      ...(rows.length ? rows : [paragraph('No approved windows in the preview calendar.')]));
+      ...(rows.length ? rows : [paragraph('No approved windows in the current planning session.')]));
   }
 
   function planningTimeline(plan) {
@@ -248,44 +276,35 @@
   }
 
   function evidence(item, model) {
-    const analysis = item.analysis;
-    const withheld = item.competingExplanation;
-    const qualificationRows = [
-      ...(analysis?.qualifications ?? []), ...(item.analysisWithheld?.qualifications ?? []),
-      ...(withheld?.qualifications ?? []),
-    ];
-    const qualifications = qualificationRows.flatMap(row => {
-      const superseded = row.reason === 'supersededByEligibleEvidence';
-      return [
-        ...observations([row.observation], superseded ? 'Earlier pending status · excluded from support' : 'Member attribution · withheld'),
-        ...observations(row.qualifyingEvidence, superseded ? 'Later eligible callback completion' : 'Counterevidence · same episode'),
-      ];
-    });
-    const receipt = model.evidenceReceipt;
+    const analysis=item.analysis;
+    function pages(title, rows) {
+      const list=node('div',{}), count=node('p',{class:'muted',role:'status'});
+      let offset=0;
+      const more=button('Load 20 more records', append,{class:'outline'});
+      function append() {
+        for(const row of rows.slice(offset,offset+20)) {
+          const group=node('article',{class:'record-evidence','data-record-id':row.recordId});
+          for(const source of row.sources) group.append(quoteCard(source,'Exact supporting passage',
+            [source.date,source.sourceLabel,source.touchpoint,source.signalId,'Characters '+source.start+'–'+source.end].filter(Boolean).join(' · ')));
+          list.append(group);
+        }
+        offset=Math.min(rows.length,offset+20);
+        count.textContent='Showing '+offset+' of '+rows.length+' distinct feedback records';
+        more.hidden=offset>=rows.length;
+      }
+      const details=node('details',{class:'evidence-disclosure'},node('summary',{},title+' · '+rows.length+' records'),count,list,more);
+      more.hidden=true;
+      details.addEventListener('toggle',()=>{if(details.open&&!offset) append();});
+      return details;
+    }
     return [
-      block('Exact supporting evidence',
-        paragraph(`${range(receipt.current)} · ${supportSummary(item)}`),
-        ...(analysis ? observations(analysis.observations, 'Qualifying observation')
-          : [paragraph(item.analysisWithheld?.explanation ?? 'No qualifying observations in this evidence view.')])),
-      ...(qualifications.length ? [block('Counterevidence and exclusions',
-        ...(withheld ? [paragraph(withheld.explanation)] : []), ...qualifications)] : []),
-      ...(item.contextEvidence.length ? [block('Related observations',
-        ...item.contextEvidence.map(source => journeyQuote(source, source, source.role)))] : []),
-      ...(item.feedback ? [mainFeedback(item.feedback, model)] : []),
-      ...cohortMetrics(analysis?.descriptiveMetrics),
-      block('Limitations', ...(analysis?.limitation ? [paragraph(analysis.limitation)] : []),
-        paragraph(model.limitations[0])),
-      node('details', { class: 'evidence-disclosure' }, node('summary', {}, 'Methodology'),
-        fields([
-          ['Evidence receipt', receipt.id],
-          ['Linked journey source', `${receipt.journeyNamespace} · fixture ${receipt.journeyVersion}`],
-          ['Opportunity rule', `${item.rule} · v${receipt.ruleVersion}`],
-          ...(withheld ? [['Withheld rule', withheld.id]] : []),
-          ['Projection cutoff', model.journeyCutoff],
-          ...(item.feedback ? [['Main feedback fixture revision', receipt.feedbackRevision]] : []),
-          ...(analysis?.descriptiveMetrics.length ? [['Native cohort metrics', analysis.descriptiveMetrics.map(metric => metric.metricId).join(', ')]] : []),
-        ]),
-        paragraph(model.limitations[1])),
+      block('Observed impact',paragraph(item.impact),paragraph(item.population)),
+      block('Exact supporting evidence',pages('Supporting feedback',analysis.observations),pages('Eligible denominator feedback',analysis.denominator)),
+      block('Investigation and limitations',paragraph(item.question),paragraph(item.limitations || model.limitations[0]),
+        paragraph('No linked episode, outcome, operating cost or root-cause evidence has been established.')) ,
+      node('details',{class:'evidence-disclosure'},node('summary',{},'Evidence methodology'),
+        fields([['Evidence receipt',model.evidenceReceipt.id],['Opportunity rule',item.rule],['Evidence period',range(model.evidenceReceipt.current)]]),
+        paragraph(model.limitations[1]))
     ];
   }
 
@@ -330,51 +349,51 @@
 
     refreshBadge();
     refreshWorkflow();
-    const assessment = block('Simulated human assessment',
-      paragraph(item.assessment), paragraph(decision.rationale));
-    const investigation = () => block(item.investigation, paragraph(item.question));
+    function referenceState() {
+      const state=planning.snapshot().cases[item.id];
+      const proposal=state.proposals.at(-1);
+      return {assessment:state.assessments.at(-1),investigation:state.investigations.at(-1),proposal,
+        measure:state.measures.filter(row=>row.proposalRevision===proposal?.revision).at(-1),
+        decision:state.decisions.find(row=>row.proposalRevision===proposal?.revision)};
+    }
     const panelContent = {
-      Overview: () => [
-        block('Observed evidence', paragraph(supportSummary(item)), ...(analysis ? [paragraph(item.impact)] : []),
-          button('View exact evidence', () => select('Evidence', true), { class: 'text-link' })),
-        block('Simulated leadership decision', status(item), paragraph(decision.rationale),
-          paragraph(decisionLine(decision))),
-        block('System recommends', paragraph(analysis?.recommendation.proposedImprovement ?? 'Recommendation unavailable in this evidence scope.')),
-        investigation(),
-      ],
-      Evidence: () => evidence(item, model),
-      Assessment: () => [
-        node('div', { class: 'assessment-grid' },
-          block('Observed impact', paragraph(analysis ? item.impact : 'Qualifying evidence unavailable.'),
-            paragraph(supportSummary(item))), assessment),
-        block('Hypothesis', paragraph(analysis?.potentialContributingFactor.statement ?? 'Hypothesis unavailable in this evidence scope.')),
-        investigation(),
-        block('Decision authority', paragraph('Institutional priorities, initiative choices and resource commitments require human approval.')),
-      ],
-      Initiative: () => [
-        block(initiative.title,
-          cards([
-            [decision.disposition === 'deferred' ? 'Review owner' : 'Accountable owner', initiative.owner],
-            ['Approval status', decision.status],
-            ['Approved timing', decision.window ? range(decision.window)
-              : decision.disposition === 'approved-unscheduled' ? 'Unscheduled' : 'Deferred pending review'],
-          ]),
-          fields([
-            ['Revision', initiative.revision], ['Simulated decision', decisionLine(decision)],
-            ['Scope', initiative.scope], ['Alternative considered', initiative.alternatives],
-            ['Conditions and resources', initiative.constraints], ['Next decision', initiative.gate],
-            ['Evidence and context', `${decision.evidenceRevision} · ${decision.contextRevision}`],
-          ])),
-      ],
-      Measurement: () => [
-        block(measure.title, paragraph(measure.provenance),
-          cards([['Baseline', 'Unavailable', measure.baseline], ['Target', 'Pending', measure.target],
-            ['Actual outcome', 'Unavailable', 'Outcome data have yet to be collected.']]),
-          fields([
-            ['Measurement owner', measure.owner], ['Numerator', measure.numerator], ['Denominator', measure.denominator],
-            ['Collection and validation', measure.source], ['Review', measure.review],
-          ])),
-      ],
+      Overview: () => {
+        const state=referenceState();
+        return [
+          block('Observed evidence', paragraph(item.impact), button('View exact evidence',()=>select('Evidence',true),{class:'text-link'})),
+          block('Suggested investigation',paragraph(item.next),paragraph(item.question)),
+          block('Human authority',paragraph(state.assessment?.rationale || 'Root cause, strategic priorities, initiatives, measures, approval and release require a human decision.'))
+        ];
+      },
+      Evidence:()=>evidence(item,model),
+      Assessment:()=> {
+        const {assessment,investigation}=referenceState();
+        return [
+          node('div',{class:'assessment-grid'},block('Observed impact',paragraph(item.impact)),
+          block('Human strategic assessment',...(assessment ? [fields([['Strategic relevance',assessment.relevance],['Assessment',assessment.assessment],
+            ['Decision rationale',assessment.rationale],['Decision maker',assessment.actor],['Revision','v'+assessment.revision]])] :
+            [paragraph('Awaiting human assessment in Interactive Planning.')]))),
+          block('Root-cause investigation',...(investigation ? [fields([['Status',investigation.status === 'validated' ? 'Bounded cause validated' : 'Cause open'],
+            ['Observed symptoms',investigation.symptoms],['Independent operational source',investigation.operationalSource || 'Unavailable'],
+            ['Bounded conclusion',investigation.conclusion || 'Unavailable']])] : [paragraph('No investigation recorded.')]))
+        ];
+      },
+      Initiative:()=> {
+        const {proposal,decision}=referenceState();
+        return [block('Initiative development',...(proposal ? [fields([['Name',proposal.data.name],['Revision','v'+proposal.revision],
+          ['Decision',decision ? decision.action+' (simulated)' : 'Draft; awaiting human approval'],['Objective',proposal.data.objective],
+          ['Scope',proposal.data.scope],['Owner',proposal.data.owner],['Resources',proposal.data.resources],['Conditions',proposal.data.conditions],
+          ['Timing',proposal.data.timing],['Decision rationale',decision?.rationale || 'Unavailable']])] :
+          [paragraph('No initiative draft in this session.')]))];
+      },
+      Measurement:()=> {
+        const {measure,decision}=referenceState();
+        return [block('Measurement',...(measure ? [fields([['KPI',measure.data.name],['Definition',measure.data.definition],
+          ['Numerator',measure.data.numerator || 'Unavailable'],['Denominator',measure.data.denominator || 'Unavailable'],
+          ['Baseline',measure.data.baseline || 'Unavailable'],['Target',measure.data.target || 'Unavailable'],
+          ['Target status',measure.data.target ? (decision?.targetApproved ? 'Approved (simulated)' : 'Proposed') : 'Unavailable'],
+          ['Actual outcome','Unavailable']])] : [paragraph('No human-authored measurement plan in this session.')]))];
+      },
     };
 
     const close = button('Close', () => dialog.close(), { class: 'outline', 'aria-label': 'Close opportunity', autofocus: '' });
@@ -449,6 +468,7 @@
     dialog.replaceChildren(heading, tablist, ...(interactive ? [workflow] : []), message, content, ...handles);
     dialog.addEventListener('close', () => {
       dialog.replaceChildren();
+      if(!host.isConnected) return;
       dialog.classList.remove('planning-dialog', 'is-expanded', 'is-resized');
       dialog.style.removeProperty('--dialog-width');
       dialog.style.removeProperty('--dialog-height');
@@ -478,7 +498,7 @@
         modeButton('walkthrough', 'Executive Walkthrough'), modeButton('planning', 'Interactive Planning')),
       node('p', { class: 'muted' }, interactive
         ? 'Simulated inputs · Browser memory only · Refresh clears this session'
-        : 'Read-only reference · Fixed synthetic evidence periods'),
+        : 'Read-only fabricated evidence · Fixed whole-dataset scope'),
       ...(interactive ? [node('details', { class: 'reset-session' }, node('summary', {}, 'Reset session'),
         paragraph('Clear all simulated inputs, decisions and releases from this interactive session?'),
         node('div', { class: 'form-actions' },
@@ -499,21 +519,31 @@
       interactive ? planning.roadmapSection(snapshot, render, model) : roadmap(model),
       node('footer', { class: 'preview-footer' },
         interactive ? 'Interactive planning · Fictional decisions in this browser session'
-          : 'Read-only preview · Bundled synthetic feedback and authored journey fixtures'));
+          : 'Read-only preview · Reconciled fabricated opportunity evidence'));
     announcement.textContent = message;
     if (focus) document.querySelector(focus)?.focus();
   }
 
   try {
-    model = window.STRATEGIC_INTELLIGENCE.build();
+    model = window.STRATEGIC_INTELLIGENCE.build(snapshot,strategic);
     const session = window.STRATEGIC_PLANNING.create(model);
     planning = window.STRATEGIC_PLANNING_VIEW.create({ node, block, paragraph, fields, button, range, cards,
-      timeline: planningTimeline }, session, model.evidenceReceipt.id);
-    document.title = `Strategic Intelligence | ${model.context.institution}`;
+      timeline: planningTimeline, printReport }, session, model.evidenceReceipt.id);
     render();
   } catch (error) {
     mount.replaceChildren(node('h1', {}, 'Strategic Intelligence'),
-      node('p', { role: 'alert' }, 'The bundled synthetic preview is unavailable. Check that its source files are present and compatible.'));
+      node('p', { role: 'alert' }, 'Strategic Intelligence could not reconcile the authorized fabricated evidence. No planning is available for this result.'));
     console.error(error);
   }
-})();
+  // Removing the results workspace clears the private planning session and DOM.
+  const observer=new root.MutationObserver(()=>{
+    if(host.isConnected) return;
+    observer.disconnect();
+    clearPrint();
+    if(dialog.open) dialog.close();
+    planning?.reset();
+    shadow.replaceChildren();
+  });
+  observer.observe(owner.documentElement,{childList:true,subtree:true});
+  };
+})(globalThis);

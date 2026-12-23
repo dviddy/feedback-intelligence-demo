@@ -420,7 +420,7 @@
         node('h2', {}, 'Strategic roadmap'),
         released ? paragraph(`Released roadmap v${released.revision} · Simulated release by ${released.actor}`)
           : note('No roadmap release in this session. Approval and release are separate decisions.'),
-        ...(released ? [window.STRATEGIC_REPORT.view({ node, button, range }, snapshot, model)] : []),
+        ...(released ? [window.STRATEGIC_REPORT.view({ node, button, range, printReport: h.printReport }, snapshot, model)] : []),
         ...(scheduled.length ? [timeline(domain.timeline(released.items))] : []),
         node('div', { class: 'plan-grid' },
           itemList('Released · unscheduled', unscheduled.map(approvedDetails)),

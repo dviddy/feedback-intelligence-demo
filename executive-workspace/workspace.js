@@ -1,7 +1,339 @@
+/* Executive workspace adapted from public demo main 9cde9f5.
+   DOM and route state are local to each mounted view. No data is stored globally. */
+(function(root) {
+  root.mountExecutiveWorkspace = function(host, snapshot, {savedReplay = true, strategic = null, publicDemo = false} = {}) {
+    host.dataset.sharedExecutiveHost = '';
+    const shadow = host.attachShadow({mode:'open'});
+    const actualDocument = host.ownerDocument;
+    const style = actualDocument.createElement('link');
+    style.rel = 'stylesheet'; style.href = publicDemo ? './executive-workspace/style.css' : '/executive-workspace/style.css';
+    const body = actualDocument.createElement('div');
+    body.className = 'executive-workspace-body';
+    body.innerHTML = `
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header"><div class="header-inner">
+    <div class="product-mark" aria-hidden="true"><i></i><i></i><i></i></div><a class="brand brand-home" href="#executive-summary" data-workspace="executive-summary" aria-label="Feedback Intelligence home"><strong>Feedback Intelligence</strong><span>Member &amp; Customer Experience Analytics</span></a>
+    <div class="header-actions">
+      
+      <div class="header-note">Authenticated fabricated replay <span aria-hidden="true">·</span> Synthetic feedback data</div>
+    </div>
+  </div></header>
+  <main id="main" class="shell" tabindex="-1">
+    <section id="startExperience" class="start-experience" aria-labelledby="startHeading">
+      <div class="launch-hero">
+        <div class="launch-copy">
+          <h1 id="startHeading" tabindex="-1">Insights from feedback.<br>A better experience for your members.</h1>
+          <p class="launch-support">Understand what’s working, what’s getting harder, and where to focus next — all in one clear, executive view.</p>
+          <div class="product-entry"><button id="loadDemoButton" type="button" class="primary-action product-entry-cta">Load Demo Dataset <span aria-hidden="true">→</span></button></div>
+          <p class="launch-disclosure">Public demo · Synthetic feedback only</p>
+        </div>
+      </div>
+      <section class="launch-guide" aria-labelledby="launchGuideHeading">
+        <header class="launch-guide-header">
+          <h2 id="launchGuideHeading">Start here</h2>
+          <a href="#about" data-workspace="about">About this demo <span aria-hidden="true">→</span></a>
+        </header>
+        <ol class="launch-guide-steps">
+          <li><h3>Review the findings</h3><p>Load the demo dataset. Start in Executive Summary, then follow a finding into its supporting feedback.</p></li>
+          <li><h3>Explore the roadmap</h3><p>Open Strategic Intelligence in a new tab. Use Executive Walkthrough to see a sample roadmap, or Interactive Planning to try approval and release.</p></li>
+          <li><h3>Try the exports</h3><p>Download the analytics Executive Report as a PDF. After releasing a roadmap in Interactive Planning, use its separate PDF and CSV exports.</p></li>
+        </ol>
+        <p class="launch-guide-note">Interactive Planning uses fictional decisions in your browser tab. Refreshing clears that session.</p>
+      </section>
+    </section>
+    <div id="resultsExperience" hidden>
+    <div class="results-toolbar">
+      <span id="resultsDatasetStatus">Saved dataset loaded <span aria-hidden="true">·</span> Synthetic feedback</span>
+      <div id="reportingPeriodToolbar" class="reporting-period-header" hidden>
+          <div class="reporting-period-context">
+            <span>Reporting period</span>
+            <strong id="reportingCurrentRange"></strong>
+            <span id="reportingComparisonRange" hidden></span>
+            <div class="reporting-period-total">
+              <span>Saved dataset: <b id="reportingDatasetTotal"></b> records</span>
+              <span aria-hidden="true">·</span>
+              <button id="toggleBreakdown" type="button" aria-expanded="false" aria-controls="datasetCoverage">View breakdown</button>
+            </div>
+          </div>
+          <button id="changeDatesButton" type="button" aria-expanded="false" aria-controls="workspaceDateSlot">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><rect x="2" y="3.5" width="12" height="10.5" rx="1.5"/><path d="M5 2v3m6-3v3M2 7h12"/></svg>
+            <span>Change dates</span>
+          </button>
+      </div>
+      <div class="results-actions"><button id="downloadReportButton" type="button">Download Executive Report</button><button id="newAnalysisButton" type="button">Reset view</button></div>
+    </div>
+    <p id="reportStatus" class="row-meta" role="status"></p>
+    <section id="workspaceDates" class="reporting-period" aria-label="Reporting period details" hidden>
+      <div id="datasetCoverage" hidden>
+        <dl id="reportingPeriodMetrics" class="reporting-period-metrics"></dl>
+        <div id="reportingPeriodDistribution" class="reporting-period-distribution" hidden>
+          <div id="reportingPeriodBar" class="reporting-period-bar" aria-hidden="true"></div>
+          <ul id="reportingPeriodLegend" class="reporting-period-legend" aria-label="Dataset distribution"></ul>
+        </div>
+      </div>
+        <section id="workspaceDateSlot" class="date-controls" hidden aria-labelledby="dateHeading"><h2 id="dateHeading">Date range</h2><p>Dates filter the included synthetic records.</p>
+          <form id="periodForm"><div class="date-fields"><label>Selected period<select id="periodPreset"><option value="all">All Data</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="custom">Custom dates</option></select></label>
+          <label>From<input id="currentStart" type="date" value="2026-07-01" disabled></label><label>Through<input id="currentEnd" type="date" value="2026-09-30" disabled></label></div>
+          <div class="date-fields"><label class="compare-check"><input id="compareEnabled" type="checkbox" disabled> Compare periods</label><label>Comparison<select id="comparisonPreset" disabled><option value="previous">Previous equal-length period</option><option value="custom">Custom comparison</option></select></label><label>From<input id="comparisonStart" type="date" value="2026-04-01" disabled></label><label>Through<input id="comparisonEnd" type="date" value="2026-06-30" disabled></label><button type="submit" class="period-apply">Apply dates</button></div></form>
+          <p id="dateStatus" role="status"></p><p id="dateError" role="alert" hidden></p>
+        </section>
+    </section>
+    <div class="page-heading"><p class="eyebrow">Executive experience overview</p><h1>See what members are experiencing.</h1>
+      <p>Synthetic feedback, organized into established themes, emerging experiences and evidence-backed journey opportunities.</p>
+      <div class="period-line"><span>Analysis period</span><strong id="activePeriod">Apr 1 – Sep 30, 2026</strong><span id="activeTotal">1,200 analyzed feedback records</span></div>
+    </div>
+    <nav class="section-nav" aria-label="Results sections"><a href="#executive-summary" data-workspace="executive-summary">Executive Summary</a><a href="#visual-intelligence" data-workspace="visual-intelligence">Visual Intelligence</a><a href="#experience-intelligence" data-workspace="experience-intelligence">Experience Intelligence</a><a href="#journey-mapping" data-workspace="journey-mapping">Journey Mapping</a><a href="#detailed-feedback" data-workspace="detailed-feedback">Detailed Feedback</a><a href="#strategic-intelligence" data-workspace="strategic-intelligence">Strategic Intelligence</a><a href="#about" data-workspace="about">About</a></nav>
+    <section data-workspace-view="executive-summary" hidden class="summary-section" aria-labelledby="summaryHeading">
+      <header class="executive-header">
+        <div class="executive-banner">
+          <h1 id="summaryHeading" tabindex="-1">Executive Summary</h1>
+          <p>Key insights from member feedback and what to focus on next.</p>
+        </div>
+      </header>
+      <section class="executive-perspective" aria-labelledby="executivePerspectiveHeading">
+        <h2 id="executivePerspectiveHeading">Executive Perspective</h2>
+        <div aria-live="polite">
+          <p id="executiveHeadline"></p>
+          <p id="executiveSupporting"></p>
+          <div id="executivePerspectiveEvidence"></div>
+        </div>
+      </section>
+      <div id="executiveKpis" class="executive-kpis"></div>
+      <p class="executive-qualifier">Share of analyzed feedback · pp = percentage points</p>
+      <section class="executive-support" aria-labelledby="executiveSupportHeading">
+        <h2 id="executiveSupportHeading">Experience Snapshot</h2>
+        <p>Counts describe feedback, not all members.</p>
+        <div id="summaryMetrics" class="metrics" aria-live="polite"></div>
+      </section>
+      <section id="positiveSignals" class="positive-signals" aria-labelledby="positiveSignalsHeading"></section>
+      <div id="summaryExperiences" class="summary-experiences"></div>
+      <div class="workspace-next">
+        <a href="#experience-intelligence" data-workspace="experience-intelligence">Explore Experience Intelligence →</a>
+        <a href="#journey-mapping" data-workspace="journey-mapping">Open Journey Mapping →</a><a href="#strategic-intelligence" data-workspace="strategic-intelligence">Open Strategic Intelligence →</a>
+        
+      </div>
+      <details class="summary-detail"><summary>View sentiment, effort and priority distribution</summary><div id="distribution" class="distribution"></div></details>
+    </section>
+    <section data-workspace-view="visual-intelligence" hidden class="visual-section" aria-labelledby="visualHeading">
+      <header class="executive-header visual-header">
+        <div class="executive-banner">
+          <h1 id="visualHeading" tabindex="-1">Visual Intelligence</h1>
+          <p>See how member experience signals are distributed, concentrated, and changing.</p>
+        </div>
+      </header>
+      <div id="visualPanel"><div class="visual-nav" role="group" aria-label="Visual intelligence views">
+        <button type="button" data-visual="sentiment" aria-pressed="true">Sentiment Mix</button>
+        <button type="button" data-visual="domains" aria-pressed="false">Experience Concentration</button>
+        <button type="button" data-visual="movement" aria-pressed="false">Trend Movement</button>
+        <button type="button" data-visual="migration" aria-pressed="false">Digital → Assisted</button>
+        <button type="button" data-visual="phrases" aria-pressed="false">Recurring Themes</button>
+      </div><div id="visualCanvas" class="visual-canvas" aria-live="polite"></div></div>
+    </section>
+    <section data-workspace-view="experience-intelligence" hidden class="intelligence-section" aria-labelledby="intelligenceHeading">
+      <header class="executive-header intelligence-header">
+        <div class="executive-banner">
+          <h1 id="intelligenceHeading" tabindex="-1">Experience Intelligence</h1>
+          <p>Understand recurring experiences, identify changing patterns, and explore the evidence behind each signal.</p>
+        </div>
+      </header>
+      <div class="intelligence-coverage">
+        <article aria-labelledby="trendsHeading">
+          <div class="intelligence-preview intelligence-established">
+            <h2 id="trendsHeading">Established Trends</h2>
+            <p id="trendsSummary"><strong class="intelligence-value" id="establishedIdentityCount"></strong> observed established identities (including single observations)</p>
+            <p class="intelligence-note"><strong id="establishedRecurringCount"></strong> with recurring selected-period evidence</p>
+            <button type="button" class="module-toggle" aria-expanded="false" aria-controls="trendsPanel">Explore established trends</button>
+          </div>
+        </article>
+        <article aria-labelledby="emergingHeading">
+          <div class="intelligence-preview intelligence-emerging">
+            <h2 id="emergingHeading">Emerging Experiences</h2>
+            <p id="emergingSummary"><strong class="intelligence-value" id="emergingExperienceCount"></strong> Provisional experiences with selected-period evidence</p>
+            <p class="intelligence-note">Emerging describes coverage, not recent growth.</p>
+            <button type="button" class="module-toggle" aria-expanded="false" aria-controls="emergingPanel">Explore emerging experiences</button>
+          </div>
+        </article>
+        <section id="trendsPanel" class="module-panel" aria-labelledby="trendsInvestigationHeading" hidden></section>
+        <section id="emergingPanel" class="module-panel" aria-labelledby="emergingInvestigationHeading" hidden></section>
+      </div>
+      <article class="intelligence-movement" aria-labelledby="movementHeading">
+        <h2 id="movementHeading">Trend Movement</h2>
+        <p class="intelligence-note">Change in feedback counts between the selected periods.</p>
+        <p id="movementPeriod" class="period-caption"></p>
+        <div id="movementSummary"></div>
+        <div id="movementSignals" class="movement-signals"></div>
+        <p id="movementMethodology" class="intelligence-note" hidden>Percentage changes are relative to comparison-period record counts. Decreasing feedback counts do not establish experience improvement or resolution.</p>
+        <button type="button" class="module-toggle" aria-expanded="false" aria-controls="movementPanel">Explore movement</button>
+        <section id="movementPanel" class="module-panel" aria-labelledby="movementInvestigationHeading" hidden></section>
+      </article>
+      <article class="intelligence-migration" aria-labelledby="migrationHeading">
+        <div class="intelligence-preview">
+          <h2 id="migrationHeading">Digital → Assisted</h2>
+          <div id="migrationSummary">
+            <strong class="intelligence-value" id="intelligenceMigrationRate"></strong>
+            <div class="intelligence-migration-support">
+              <p id="intelligenceMigrationCount"></p>
+              <meter id="intelligenceMigrationIndicator" min="0" aria-hidden="true" hidden></meter>
+              <p class="intelligence-note">Rate applies only to eligible analyzed digital-friction feedback records.</p>
+            </div>
+          </div>
+          <button type="button" class="module-toggle" aria-expanded="false" aria-controls="migrationPanel">Explore migration</button>
+        </div>
+        <section id="migrationPanel" class="module-panel" aria-labelledby="migrationInvestigationHeading" hidden></section>
+      </article>
+      <article class="intelligence-needs" aria-labelledby="needsHeading">
+        <div class="intelligence-preview">
+          <h2 id="needsHeading">Needs More Evidence</h2>
+          <p class="intelligence-note"><span id="needsSummary">Unclassified signal coverage is available from the saved analysis.</span> Intentionally outside confirmed trend reporting.</p>
+          <button type="button" class="module-toggle" aria-expanded="false" aria-controls="needsPanel">Understand this category</button>
+        </div>
+        <section id="needsPanel" class="module-panel" aria-labelledby="needsInvestigationHeading" hidden></section>
+      </article>
+    </section>
+    <section data-workspace-view="journey-mapping" hidden class="journey-section" aria-labelledby="journeySectionHeading">
+      <div class="section-heading journey-workspace-heading"><div><h2 id="journeySectionHeading" tabindex="-1">Journey Mapping</h2><p class="journey-subtitle">Explore the member journeys behind your biggest opportunities.</p></div>
+      </div>
+      <div id="journeyKpis" class="journey-kpi-strip" aria-label="Selected-period feedback measures"></div>
+      <article class="module journey-workflow" aria-labelledby="journeyHeading"><h3 id="journeyHeading">Journey opportunities</h3><p id="journeySummary" class="module-summary"></p><button type="button" class="module-toggle" aria-expanded="false" aria-controls="journeyPanel">Explore journeys</button><div id="journeyPanel" class="module-panel" hidden></div></article>
+    </section>
+
+    <section data-workspace-view="detailed-feedback" hidden class="feedback-section" aria-labelledby="feedbackHeading">
+      <header class="feedback-heading">
+        <h2 id="feedbackHeading" tabindex="-1">Detailed Feedback</h2>
+        <p>Explore original member feedback and associated experience classifications.</p>
+      </header>
+      <form id="feedbackFilters" class="feedback-filters">
+        <div class="feedback-search-row">
+          <label>Search feedback<input id="feedbackSearch" type="search" placeholder="Comment, record ID, experience, touchpoint or source"></label>
+          <label>Sort by<select id="feedbackSort">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="priority">Highest priority</option>
+          </select></label>
+        </div>
+        <div class="feedback-filter-grid">
+          <label>Sentiment<select data-feedback-field="sentiment"></select></label>
+          <label>Effort<select data-feedback-field="effort"></select></label>
+          <label>Priority<select data-feedback-field="priority"></select></label>
+          <label>Experience<select data-feedback-field="trend"></select></label>
+          <label>Touchpoint<select data-feedback-field="touchpoint"></select></label>
+          <label>Feedback source<select data-feedback-field="source"></select></label>
+        </div>
+        <button id="clearFeedbackFilters" type="button" class="feedback-control">Clear Filters</button>
+      </form>
+      <p id="feedbackCount" role="status"></p>
+      <div id="feedbackList"></div>
+      <div id="feedbackPagination" class="feedback-pagination" role="group" aria-label="Feedback pagination" hidden>
+        <button id="previousFeedback" type="button" class="feedback-control">Previous</button>
+        <span id="feedbackPage"></span>
+        <button id="nextFeedback" type="button" class="feedback-control">Next</button>
+      </div>
+    </section>
+    <section data-workspace-view="strategic-intelligence" hidden aria-labelledby="strategicWorkspaceHeading"><h2 id="strategicWorkspaceHeading" tabindex="-1">Strategic Intelligence</h2><div id="strategicWorkspaceHost"></div></section>
+    <section data-workspace-view="about" hidden class="about-section" aria-labelledby="aboutHeading">
+      <header class="about-hero">
+        <p class="about-eyebrow">About Feedback Intelligence</p>
+        <h2 id="aboutHeading" tabindex="-1">Turning member feedback into informed business decisions.</h2>
+        <p>Feedback Intelligence is an experience intelligence platform designed to help credit unions and financial institutions understand member experiences, identify friction, and prioritize meaningful improvements.</p>
+        <p class="about-hero-closing">Understand the experience. Investigate the evidence. Identify opportunities.</p>
+      </header>
+      <section class="about-block">
+        <h3>From feedback to action</h3>
+        <ol class="about-capabilities">
+          <li><h4>Executive Summary</h4><p>Understand important experience signals, performance measures and changing trends.</p></li>
+          <li><h4>Visual Intelligence</h4><p>Explore sentiment, experience concentration, recurring language and channel movement.</p></li>
+          <li><h4>Experience Intelligence</h4><p>Investigate established trends and emerging member experiences.</p></li>
+          <li><h4>Journey Mapping</h4><p>Understand member friction, emotional journeys, outcomes, improvement opportunities and potential business impact.</p></li>
+          <li><h4>Strategic Intelligence</h4><p>Review evidence-backed opportunities or practice assessing opportunities, approving initiatives and reporting on a fictional released plan.</p></li>
+          <li><h4>Detailed Feedback</h4><p>Search, filter and investigate original feedback with associated analytical classifications.</p></li>
+        </ol>
+      </section>
+      <section class="about-block">
+        <h3>Intelligence you can investigate</h3>
+        <div class="about-principles">
+          <div><h4>Evidence traceability</h4><p>Investigate findings through their supporting feedback and eligible source records.</p></div>
+          <div><h4>Analytical integrity</h4><p>Distinguish recorded observations, calculated measures, potential contributing factors and proposed actions.</p></div>
+          <div><h4>Journey intelligence</h4><p>Explore linked member interactions, service outcomes, repeat attempts and recorded assistance.</p></div>
+          <div><h4>Business decision support</h4><p>Evaluate improvement opportunities, suggested ownership and hypothetical financial scenarios.</p></div>
+        </div>
+      </section>
+      <section class="about-block">
+        <h3>About this demonstration</h3>
+        <p>These totals cover the complete demo inventory and are independent of the selected reporting period.</p>
+        <dl class="about-inventory">
+          <div><dt>Synthetic feedback records</dt><dd>1,200</dd></div>
+          <div><dt>Linked synthetic member journeys</dt><dd>120</dd></div>
+          <div><dt>Recorded journey interactions</dt><dd>454</dd></div>
+        </dl>
+      </section>
+      <section class="about-block about-transparency">
+        <h3>Demonstration transparency</h3>
+        <p>This authorized replay uses previously validated fabricated feedback and stage evidence with no new analysis requests. Feedback counts describe records and experiences and do not represent the full member population.</p>
+        <p>Saved stage observations refer to the same analyzed records. Linked episode and interaction metadata is unavailable; member journey metrics require that evidence.</p>
+        <p>Established Trends, provisional Emerging Experiences, Recurring Themes in Visual Intelligence, and period comparisons retain their supporting comments. Unclassified signals are disclosed separately from confirmed trends.</p>
+        <p>Improvement opportunities require validation. Financial scenarios use hypothetical, user-provided assumptions.</p>
+      </section>
+      <section class="about-block about-closing">
+        <h3>Built for financial services</h3>
+        <p>Designed around the experience management needs of credit unions, community banks and other financial institutions.</p>
+      </section>
+    </section>
+    <section id="evidencePanel" class="evidence-panel" aria-labelledby="evidenceHeading" hidden><div class="evidence-header"><div><p class="eyebrow">Supporting feedback</p><h2 id="evidenceHeading">Evidence</h2><p id="evidenceContext"></p></div><button id="closeEvidence" type="button">Close evidence</button></div><div id="evidenceChoices" class="evidence-choices" role="group" aria-label="Evidence subsets" hidden></div><div id="evidenceList"></div><button id="moreEvidence" type="button">Show 20 more comments</button><p id="evidenceCount" class="metadata"></p></section>
+    <footer><span>Feedback Intelligence · Saved fabricated analysis</span><span><span class="footer-disclosure-line">Synthetic, precomputed data</span> <span aria-hidden="true">·</span> <span class="footer-disclosure-line">No new AI processing</span></span></footer>
+    </div>
+  </main>
+`;
+    if (publicDemo) {
+      body.dataset.publicDemo = '';
+      body.querySelector('.header-note').textContent = 'Public demo · Synthetic feedback data';
+      body.querySelector('.launch-disclosure').textContent = '5,000 synthetic feedback records · January–December 2026';
+      body.querySelector('.launch-guide-steps li:nth-child(2) p').textContent = 'Open Strategic Intelligence to review evidence-backed opportunities, then use Interactive Planning to develop and release a fictional roadmap.';
+    } else if (!savedReplay) {
+      body.querySelector('.header-note').textContent = 'Authenticated fabricated analysis';
+      body.querySelector('footer').textContent = 'Feedback Intelligence · Validated fabricated analysis';
+      body.querySelector('#resultsDatasetStatus').textContent = 'Validated fabricated dataset loaded';
+      body.querySelector('#reportingDatasetTotal').parentElement.firstChild.textContent = 'Dataset: ';
+    }
+    shadow.append(style, body);
+    const dates = snapshot.records.map(row=>row.feedbackDate).filter(Boolean).sort();
+    snapshot = {...snapshot,meta:{startDate:dates[0] || null,endDate:dates.at(-1) || null}};
+    const document = {
+      getElementById: id => shadow.getElementById(id),
+      querySelector: selector => shadow.querySelector(selector),
+      querySelectorAll: selector => shadow.querySelectorAll(selector),
+      createElement: tag => actualDocument.createElement(tag),
+      addEventListener: (...args) => shadow.addEventListener(...args),
+      body, documentElement: body
+    };
+    // Expose only workspace navigation in the browser history. No feedback IDs,
+    // selections, institutional context or evidence are stored in URLs or state.
+    const prefix = '#fi-results/';
+    const base = root.location.pathname + root.location.search;
+    const location = {get hash() {
+      return root.location.hash.startsWith(prefix) ? '#' + root.location.hash.slice(prefix.length) : publicDemo ? root.location.hash : '';
+    }, pathname:root.location.pathname,search:root.location.search};
+    function routeUrl(url) { return url.startsWith('#') ? base + prefix + url.slice(1) : base; }
+    const history = {
+      pushState(_state,_title,url){if(host.isConnected) root.history.pushState(null,'',routeUrl(url));},
+      replaceState(_state,_title,url){if(host.isConnected) root.history.replaceState(null,'',routeUrl(url));}
+    };
+    const lifetime = new root.AbortController();
+    function dispose() {
+      lifetime.abort();
+      window.DemoJourneyPreview?.close();
+      shadow.replaceChildren();
+      if(!actualDocument.querySelector('[data-shared-executive-host]') && root.location.hash.startsWith(prefix)) root.history.replaceState(null,'',base);
+    }
+    const observer = new root.MutationObserver(() => {
+      if(!host.isConnected) { observer.disconnect(); dispose(); }
+    });
+    observer.observe(actualDocument.documentElement,{childList:true,subtree:true});
+    const window = {location,history,FeedbackDemoReport:root.FeedbackDemoReport,ExecutiveReportPdf:root.ExecutiveReportPdf,
+      DemoJourneyPreview: snapshot.linkedJourneys && root.createLinkedJourneyPreview?.(snapshot.linkedJourneys, shadow)};
 /* Lightweight presentation only. All feedback and intelligence figures are precomputed synthetic fixtures. */
-const fixture = window.FEEDBACK_DEMO_DATA;
-const languageConfig = window.FEEDBACK_RECURRING_LANGUAGE;
-const presentation = window.FEEDBACK_DEMO_PRESENTATION;
+const fixture = snapshot;
+const languageConfig = {title:'Recurring Themes'};
+const presentation = globalThis.SharedExecutiveProjection;
 function latestWindow(days = 90) {
   const dates = fixture.records.map(row => row.date).filter(value => {
     try { presentation.validateScope({ current: [value, value], comparison: null }); return true; } catch { return false; }
@@ -11,16 +343,15 @@ function latestWindow(days = 90) {
   return [new Date(Date.parse(`${end}T00:00:00Z`) - (days - 1) * 86400000).toISOString().slice(0, 10), end];
 }
 function defaultScope() {
-  const current = latestWindow();
-  return { current, comparison: current ? presentation.previous(current) : null };
+  return { current:null, comparison:null };
 }
 let scope = defaultScope();
 let data = presentation.project(fixture, languageConfig, scope);
 let records = data.records;
-const journeyFixture = window.FEEDBACK_JOURNEY_PROVENANCE;
-const journeyModel = window.FEEDBACK_JOURNEY_MODEL;
+const journeyFixture = { records: [] };
+const journeyModel = { project: () => ({ records: [], journeys: [], byExperience: new Map() }) };
 const byId = new Map([...fixture.records, ...journeyFixture.records].map(record => [record.id, record]));
-const dateLabel = range => range ? `${range[0]} – ${range[1]}` : `${fixture.meta.startDate} – ${fixture.meta.endDate} · All Data`;
+const dateLabel = range => range ? `${range[0]} – ${range[1]}` : fixture.meta.startDate ? `${fixture.meta.startDate} – ${fixture.meta.endDate} · All Data` : 'All Data · dates unavailable';
 const currentContext = () => `${dateLabel(scope.current)} · selected synthetic feedback`;
 const comparisonContext = () => `${dateLabel(scope.comparison)} · comparison synthetic feedback`;
 const movementGroups = item => [
@@ -179,12 +510,12 @@ function setSummary(prior) {
     ['Negative Share', percent(summary.sentiment.Negative, summary.total), `${format(summary.sentiment.Negative)} records`, records.filter(r => r.sentiment === 'Negative').map(r => r.id)],
     ['High Effort', format(summary.effort.High), `${percent(summary.effort.High, summary.total)} of selected feedback`, records.filter(r => r.effort === 'High').map(r => r.id)],
     ['High Priority', format(summary.priority.High), `${percent(summary.priority.High, summary.total)} of selected feedback`, records.filter(r => r.priority === 'High').map(r => r.id)],
-    ['Established Trends', summary.established, 'Observed identities', data.establishedPresence.flatMap(r => r.recordIds)],
+    ['Established Trends', summary.established, 'Two or more supporting records', data.established.flatMap(r => r.recordIds)],
     ['Emerging Experiences', summary.emerging, 'Provisional identities', data.emerging.flatMap(r => r.recordIds)],
-    ['Needs More Evidence', 'Not available', 'Withheld signals absent from fixture', null],
+    ['Unclassified signals', format(data.needsMoreEvidence.count), 'Signal count · distinct feedback available', data.needsMoreEvidence.recordIds],
     ['Digital → Assisted', percent(summary.migrated, summary.eligibleDigital, 1), `${summary.migrated} of ${summary.eligibleDigital} eligible records`,
       null, [
-        { label: 'Eligible', recordIds: data.migration.origins.flatMap(r => r.eligibleRecordIds), context: currentContext() + ' · eligible digital friction' },
+        { label: 'Eligible', recordIds: data.migration.origins.flatMap(r => r.eligibleRecordIds), context: currentContext() + ' · eligible digital-touchpoint signals' },
         { label: 'Assisted contact', recordIds: data.migration.destinations.flatMap(r => r.recordIds), context: currentContext() + ' · validated assisted contact' }
       ]]
   ];
@@ -457,7 +788,7 @@ function setEmerging() {
   heading.id = 'emergingInvestigationHeading';
   add(panel, add(el('header', undefined, 'established-investigation-header'), heading,
     el('p', 'Provisional experience signals that reveal gaps in existing analytical coverage.'),
-    el('p', 'Provisional recurring experiences from the static fixture. A single selected-period observation indicates presence only, not fresh confirmation. Nothing is promoted automatically.', 'panel-intro')));
+    el('p', 'Provisional recurring experiences from saved validated analysis. A single selected-period observation indicates presence only, not fresh confirmation. Nothing is promoted automatically.', 'panel-intro')));
   const list = el('ul', undefined, 'data-list');
   if (!data.emerging.length) add(panel, el('p', 'No Emerging Experiences are observed in this period. Feedback remains available in Detailed Feedback.', 'empty-state'));
   for (const [index, candidate] of data.emerging.entries()) {
@@ -483,9 +814,17 @@ function setNeedsEvidence() {
     el('p', 'Preserves signals that need stronger support before confirmed trend reporting.')),
     add(el('section'), el('h3', 'Analytical purpose'),
       el('p', 'This category retains signals for analyst review. They are not discarded feedback or confirmed trends.')),
-    add(el('section', undefined, 'needs-demo-availability'), el('h3', 'Data availability in this demo'),
-      el('p', 'This synthetic fixture contains no withheld-signal assignments. Counts and supporting evidence are unavailable.'),
+    add(el('section', undefined, 'needs-demo-availability'), el('h3', 'Saved analytical coverage'),
+      el('p', format(data.needsMoreEvidence.count) + ' unclassified signals in this period; feedback records may contain multiple signals.'), evidenceAction('View supporting feedback', 'Unclassified signals', oneGroup(data.needsMoreEvidence.recordIds, currentContext())),
       el('p', 'General feedback without a grouped experience has not been reclassified into this category.')));
+}
+function migrationReviewNote(target) {
+  const reviewed = data.migration.reviewed;
+  if (!reviewed?.length) return;
+  add(target, add(el('section', undefined, 'migration-review-note'),
+    el('h3', 'Additional reviewed evidence'),
+    el('p', format(reviewed.length) + ' additional records explicitly describe assisted contact after a digital problem. The source supplied Online Banking, but the original validated experience signal did not identify a digital origin. These records remain outside the validated migration population under the current evidence contract.'),
+    evidenceAction('Review ' + format(reviewed.length) + ' additional feedback records', 'Additional reviewed migration evidence', oneGroup(reviewed.map(item=>item.recordId), currentContext() + ' · separately reviewed source evidence'))));
 }
 function setMigration() {
   const migration = data.migration;
@@ -497,24 +836,25 @@ function setMigration() {
   indicator.max = migration.eligible || 1;
   indicator.value = migration.migrated;
   document.getElementById('intelligenceMigrationCount').textContent = migration.eligible ?
-    `${format(migration.migrated)} of ${format(migration.eligible)} eligible digital-friction records include validated assisted contact.` :
-    'Rate unavailable without eligible digital-friction feedback.';
+    `${format(migration.migrated)} of ${format(migration.eligible)} eligible digital-touchpoint records include validated assisted contact.` :
+    'Rate unavailable without eligible digital-touchpoint feedback.';
   const panel = document.getElementById('migrationPanel');
   const heading = el('h2', 'Digital → Assisted Investigation');
   heading.id = 'migrationInvestigationHeading';
   add(panel, add(el('header', undefined, 'migration-investigation-header'), heading,
-    el('p', 'Investigate where digital friction is observed and where validated assisted contact occurs.')));
+    el('p', 'Investigate where digital-touchpoint signals are observed and where validated assisted contact occurs.')));
   add(panel, add(el('dl', undefined, 'migration-investigation-totals'),
-    migrationMeasure('Eligible digital-friction records', migration.eligible),
+    migrationMeasure('Eligible digital-touchpoint records', migration.eligible),
     migrationMeasure('Records with validated assisted contact', migration.migrated, 'migration-validated')));
-  add(panel, el('p', 'Eligible digital friction and validated assisted-service contact are recorded in the same synthetic comment. Records with validated assisted contact are a subset of eligible digital-friction records. Digital origins include Mobile App, Online Banking, Public Website and ATM. Card / Point of Sale is excluded. This is not a causal or population-wide migration measure.', 'panel-intro'));
-  if (!migration.eligible) add(panel, el('p', 'No eligible digital-friction evidence in this period; a rate is unavailable.', 'empty-state'));
+  add(panel, el('p', 'Eligibility uses the historical digital-touchpoint signal rule; friction-specific eligibility requires methodology review. Explicit assisted contacts are source-bound. Records with validated assisted contact are a subset of eligible digital-touchpoint records. Digital origins include Mobile App, Online Banking, Public Website and ATM. Card / Point of Sale is excluded. This is not a causal or population-wide migration measure.', 'panel-intro'));
+  if (!migration.eligible) add(panel, el('p', 'No eligible digital-touchpoint evidence in this period; a rate is unavailable.', 'empty-state'));
   else if (!migration.migrated) add(panel, el('p', 'No validated assisted contact observed among selected eligible records.', 'empty-state'));
 
+  migrationReviewNote(panel);
   const origins = el('ul', undefined, 'data-list');
   for (const row of migration.origins) {
     const action = evidenceAction(`View ${format(row.eligible)} eligible records`, `${row.name} digital origin`, [
-      { label: 'Eligible', recordIds: row.eligibleRecordIds, context: currentContext() + ' · eligible digital friction' },
+      { label: 'Eligible', recordIds: row.eligibleRecordIds, context: currentContext() + ' · eligible digital-touchpoint signals' },
       { label: 'Migrated', recordIds: row.migratedRecordIds, context: currentContext() + ' · validated assisted contact' }
     ]);
     action.setAttribute('aria-label', `${action.textContent} for ${row.name}`);
@@ -543,7 +883,7 @@ function setMigration() {
     const list = el('ul', undefined, 'data-list');
     for (const item of migration.drivers) {
       add(list, add(el('li', undefined, 'data-row migration-investigation-row'), el('h4', item.name),
-        add(el('dl'), migrationMeasure('Records', item.migrated))));
+        add(el('dl'), migrationMeasure('Records', item.migrated)), evidenceAction('View supporting feedback',item.name,oneGroup(item.recordIds,currentContext()))));
     }
     add(associated, list);
   } else add(associated, el('p', 'No associated experience identities in the selected feedback.', 'row-meta'));
@@ -684,7 +1024,7 @@ function setJourneySelection(panel, frictionTarget, frictionChoices) {
   let mode = '3'; let selected = new Set(); let search = '';
   const section = el('section', undefined, preview ? 'journey-selection journey-v2-selection' : 'journey-selection'); section.setAttribute('aria-label', 'Pain-point journey selection');
   add(section, el('h3', preview ? 'Create Member Journey Maps' : 'Create Journey Maps From'));
-  if (!preview) add(section, el('p', 'Choose your focus. Only experiences with supported interaction evidence can generate a journey map.', 'panel-intro'));
+  if (!preview) add(section, el('p', 'Linked episodes and interactions are unavailable. Saved experience friction maps are available separately where supported.', 'panel-intro'));
   const controls = el('div', undefined, 'journey-modes'); controls.setAttribute('role', 'group'); controls.setAttribute('aria-label', 'Journey selection mode');
   const content = el('div'); content.id = 'painPointSelection';
   const modeButtons = [];
@@ -718,7 +1058,7 @@ function setJourneySelection(panel, frictionTarget, frictionChoices) {
         ? (supportedCount ? 'Generated journeys are included in the Executive Report.'
           : mode === 'custom' ? 'Select an available experience to generate a map.' : 'No ranked experiences can be mapped in this period.')
         : 'Loading journey evidence…')
-      : `${supportedCount} selected experiences have supported journeys. Journey evidence is separate from analysis totals; unavailable experiences are not replaced.`;
+      : `${supportedCount} selected experiences have supported journeys. Linked journey metrics have their own cohort; these comments are already counted in the main feedback totals.`;
   };
   const card = (experience, custom = false, rank = null) => {
     const qualification = eligibilityFor(experience);
@@ -899,7 +1239,7 @@ function setJourneys() {
   setJourneySelection(panel, target, choices);
   const legacy = el('details', undefined, 'journey-friction-library');
   const preview = window.DemoJourneyPreview;
-  add(legacy, el('summary', preview ? 'Explore Experience Friction Maps' : 'Explore existing current-state friction maps'));
+  add(legacy, el('summary', 'Explore Experience Friction Maps'));
   if (preview) add(legacy, el('p', 'Friction maps summarize feedback patterns across experience stages.', 'row-meta'));
   add(legacy, choices, target); add(panel, legacy);
 }
@@ -920,11 +1260,16 @@ function feedbackValue(record, field) {
   const value = record[field];
   return value == null || value === '' ? (field === 'trend' ? 'Ungrouped feedback' : 'Not recorded') : String(value);
 }
+function filterValues(record, field) {
+  if (field === 'trend') return record.trends.length ? record.trends : ['Ungrouped feedback'];
+  if (field === 'touchpoint') return record.touchpoints.length ? record.touchpoints : ['Not recorded'];
+  return [feedbackValue(record, field)];
+}
 function syncFeedbackFilters() {
   for (const select of feedbackFilters) {
     const field = select.dataset.feedbackField;
     const selected = select.value;
-    const values = [...new Set(records.map(record => feedbackValue(record, field)))].sort((a, b) => a.localeCompare(b));
+    const values = [...new Set(records.flatMap(record => filterValues(record, field)))].sort((a, b) => a.localeCompare(b));
     select.replaceChildren(new Option('All', ''), ...values.map(value => new Option(value, value)));
     select.value = values.includes(selected) ? selected : '';
   }
@@ -947,14 +1292,14 @@ function detailedFeedbackCard(record) {
   const metadata = el('div', undefined, 'feedback-record-meta');
   for (const [field, label] of [['touchpoint', 'Touchpoint'], ['source', 'Feedback source'], ['id', 'Record ID']])
     add(metadata, el('span', `${label}: ${feedbackValue(record, field)}`));
-  return add(card, heading, el('p', record.text, 'feedback-comment'), classifications, metadata);
+  return add(card, heading, el('p', record.text, 'feedback-comment'), classifications, metadata, el('p', 'Supplied touchpoint metadata: ' + (record.suppliedTouchpoint || 'Not recorded'), 'row-meta'), el('p', 'Category: ' + record.category, 'row-meta'), el('p', 'Pain point: ' + record.painPoint, 'row-meta'), el('p', 'Recommended action: ' + record.recommendedAction, 'row-meta'));
 }
 function showFeedback() {
   const terms = feedbackSearch.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const filters = feedbackFilters.filter(select => select.value);
-  const searchFields = ['text', 'id', 'trend', 'touchpoint', 'source'];
+  const searchFields = ['text', 'id', 'trend', 'touchpoint', 'source', 'category', 'painPoint', 'recommendedAction'];
   const matches = records.filter(record => {
-    if (!filters.every(select => feedbackValue(record, select.dataset.feedbackField) === select.value)) return false;
+    if (!filters.every(select => filterValues(record, select.dataset.feedbackField).includes(select.value))) return false;
     const searchable = searchFields.map(field => feedbackValue(record, field).toLowerCase());
     return terms.every(term => searchable.some(value => value.includes(term)));
   });
@@ -1094,33 +1439,34 @@ function renderMovementVisual(canvas) {
 }
 function renderMigrationVisual(canvas) {
   const migration = data.migration;
-  if (!migration.eligible || !migration.migrated) add(canvas, el('p', !migration.eligible ? 'No eligible digital-friction evidence; rate unavailable.' : 'No validated assisted contact in this period.', 'empty-state'));
+  migrationReviewNote(canvas);
+  if (!migration.eligible || !migration.migrated) add(canvas, el('p', !migration.eligible ? 'No eligible digital-touchpoint evidence; rate unavailable.' : 'No validated assisted contact in this period.', 'empty-state'));
   const headline = el('div', undefined, 'migration-headline');
   const rate = el('p', undefined, 'migration-rate');
   if (migration.eligible) add(rate, el('strong', percent(migration.migrated, migration.eligible, 1)), ' moved to assisted support');
-  else rate.textContent = 'Rate unavailable without eligible digital-friction records';
-  add(headline, rate, el('strong', `${migration.migrated} of ${migration.eligible} eligible digital-friction records`));
+  else rate.textContent = 'Rate unavailable without eligible digital-touchpoint records';
+  add(headline, rate, el('strong', `${migration.migrated} of ${migration.eligible} eligible digital-touchpoint records`));
   const track = el('div', undefined, 'chart-track migration-progress'); track.setAttribute('role', 'img');
-  track.setAttribute('aria-label', `${migration.migrated} of ${migration.eligible} eligible digital-friction records include validated assisted contact; ${percent(migration.migrated, migration.eligible, 1)}`);
+  track.setAttribute('aria-label', `${migration.migrated} of ${migration.eligible} eligible digital-touchpoint records include validated assisted contact; ${percent(migration.migrated, migration.eligible, 1)}`);
   const fill = el('span', undefined, 'chart-fill'); fill.style.width = `${migration.eligible ? migration.migrated / migration.eligible * 100 : 0}%`; add(track, fill);
-  add(headline, track, el('p', 'Share of analyzed feedback records with evidenced digital friction that also include validated movement to assisted support. Not a percentage of all customers, members or interactions.', 'chart-note'));
+  add(headline, track, el('p', 'Share under the historical digital-touchpoint eligibility rule. Friction-specific eligibility requires methodology review. Not a percentage of all customers, members or interactions.', 'chart-note'));
   add(canvas, headline);
   const panels = el('div', undefined, 'migration-panels');
   const originPanel = el('section', undefined, 'migration-analysis migration-origins');
   add(originPanel, el('h3', 'Digital-friction origins'),
-    el('p', 'Where eligible digital friction was observed', 'migration-descriptor'),
-    el('p', 'Share of eligible digital-friction records', 'migration-denominator'));
+    el('p', 'Where eligible digital-touchpoint signals were observed', 'migration-descriptor'),
+    el('p', 'Share of eligible digital-touchpoint records', 'migration-denominator'));
   const origins = el('div', undefined, 'chart-list');
   const leadingOrigin = migration.origins.reduce((leader, row) => row.eligible > (leader?.eligible || 0) ? row : leader, null);
   for (const row of migration.origins) {
     const button = chartRow(row.name, row.eligible, migration.eligible,
       source => openEvidence(`${row.name} digital origin`, [
-        { label: 'Eligible', recordIds: row.eligibleRecordIds, context: currentContext() + ' · eligible digital friction' },
+        { label: 'Eligible', recordIds: row.eligibleRecordIds, context: currentContext() + ' · eligible digital-touchpoint signals' },
         { label: 'Migrated', recordIds: row.migratedRecordIds, context: currentContext() + ' · validated assisted contact' }
       ], source), { valueText: `${format(row.eligible)} records · ${percent(row.eligible, migration.eligible, 1)}`,
         subline: `${row.migrated} of these records sought assisted help`,
         accessibleLabel: `View ${row.eligible} eligible ${row.name} origin records; ${row.migrated} migrated` });
-    button.setAttribute('aria-description', `${percent(row.eligible, migration.eligible, 1)} of eligible digital-friction records · ${row.migrated} sought assisted help`);
+    button.setAttribute('aria-description', `${percent(row.eligible, migration.eligible, 1)} of eligible digital-touchpoint records · ${row.migrated} sought assisted help`);
     button.classList.toggle('migration-leader', row === leadingOrigin);
     const metrics = button.querySelector('.chart-label > span:last-child');
     metrics.replaceChildren(el('span', `${format(row.eligible)} records`), ' · ', el('strong', percent(row.eligible, migration.eligible, 1)));
@@ -1131,15 +1477,15 @@ function renderMigrationVisual(canvas) {
   const destinationPanel = el('section', undefined, 'migration-analysis migration-destinations');
   add(destinationPanel, el('h3', 'Assisted destinations'),
     el('p', 'Where migrated records moved for help', 'migration-descriptor'),
-    el('p', 'Share of assisted transitions', 'migration-denominator'));
+    el('p', 'Share of migrated feedback records (destinations may overlap)', 'migration-denominator'));
   const destinations = el('div', undefined, 'chart-list');
   const leadingDestination = migration.destinations.reduce((leader, row) => row.migrated > (leader?.migrated || 0) ? row : leader, null);
   for (const row of migration.destinations) {
     const button = chartRow(row.name, row.migrated, migration.migrated,
       source => openEvidence(`${row.name} assisted destination`, oneGroup(row.recordIds,
         currentContext() + ' · validated assisted contact'), source),
-      { valueText: `${format(row.migrated)} transitions · ${percent(row.migrated, migration.migrated, 1)}`,
-        subline: 'of assisted transitions', accessibleLabel: `View ${row.migrated} migrated comments with ${row.name} destination` });
+      { valueText: `${format(row.migrated)} records · ${percent(row.migrated, migration.migrated, 1)}`,
+        subline: 'of migrated records; destinations may overlap', accessibleLabel: `View ${row.migrated} migrated comments with ${row.name} destination` });
     button.classList.toggle('migration-leader', row === leadingDestination);
     const metrics = button.querySelector('.chart-label > span:last-child');
     metrics.replaceChildren(el('span', `${format(row.migrated)} transitions`), ' · ', el('strong', percent(row.migrated, migration.migrated, 1)));
@@ -1166,9 +1512,9 @@ function languageRow(theme) {
       const button = el('button', `“${phrase.phrase}” · ${phrase.count}`, 'language-phrase');
       button.type = 'button';
       button.replaceChildren(el('span', `“${phrase.phrase}”`), el('span', ` · ${phrase.count}`, 'phrase-count'));
-      button.setAttribute('aria-label', `View ${phrase.count} comments containing ${phrase.phrase} within ${theme.name}`);
+      button.setAttribute('aria-label', `View ${phrase.count} supporting comments for ${phrase.phrase} within ${theme.name}`);
       button.addEventListener('click', () => openEvidence(`“${phrase.phrase}”`, oneGroup(phrase.recordIds,
-        `${currentContext()} · exact wording within ${theme.name}`), button));
+        `${currentContext()} · validated wording or normalized variants within ${theme.name}`), button));
       add(chips, button);
     }
     add(common, chips);
@@ -1179,7 +1525,7 @@ function languageRow(theme) {
 }
 function renderRecurringLanguage(canvas) {
   const themes = data.recurringLanguage;
-  add(canvas, el('p', 'Exact repeated wording within Established and Emerging experiences. Each phrase needs three distinct selected-period comments; counts may overlap.', 'chart-note'));
+  add(canvas, el('p', 'Repeated language concepts derived from exact evidence within Established and Emerging experiences. Each phrase needs three distinct selected-period comments; counts may overlap.', 'chart-note'));
   if (!themes.length) { add(canvas, el('p', 'No recurring language meets the three-comment threshold in this period.', 'empty-state')); return; }
   const list = el('div', undefined, 'language-list');
   for (const theme of themes.slice(0, 6)) {
@@ -1270,10 +1616,10 @@ function renderVisualInterpretation(canvas, name, title) {
     }
     case 'migration': {
       const { eligible, origins, destinations } = data.migration;
-      note(eligible ? 'The transition rate shows how often eligible digital-friction feedback includes validated assisted contact.' :
-        'No eligible digital-friction records were observed in the selected period. A transition rate is unavailable.');
+      note(eligible ? 'The transition rate shows how often eligible digital-touchpoint feedback includes validated assisted contact.' :
+        'No eligible digital-touchpoint records were observed in the selected period. A transition rate is unavailable.');
       if (eligible) evidence('View eligible and assisted evidence', title, [
-        { label: 'Eligible', recordIds: origins.flatMap(row => row.eligibleRecordIds), context: currentContext() + ' · eligible digital friction' },
+        { label: 'Eligible', recordIds: origins.flatMap(row => row.eligibleRecordIds), context: currentContext() + ' · eligible digital-touchpoint signals' },
         { label: 'Assisted contact', recordIds: destinations.flatMap(row => row.recordIds), context: currentContext() + ' · validated assisted contact' }
       ]);
       break;
@@ -1287,7 +1633,7 @@ function renderVisualInterpretation(canvas, name, title) {
       const phrase = theme.phrases[0];
       note(`“${phrase.phrase}” appears in ${format(phrase.count)} comments about ${theme.name}.`);
       evidence('View exact wording in context', `“${phrase.phrase}”`,
-        oneGroup(phrase.recordIds, `${currentContext()} · exact wording within ${theme.name}`));
+        oneGroup(phrase.recordIds, `${currentContext()} · validated wording or normalized variants within ${theme.name}`));
       break;
     }
   }
@@ -1330,6 +1676,7 @@ changeDatesButton.addEventListener('click', () => {
 const workspaceViews = new Map([...document.querySelectorAll('[data-workspace-view]')].map(view => [view.dataset.workspaceView, view]));
 const legacyWorkspaces = { summaryHeading:'executive-summary', visualHeading:'visual-intelligence', intelligenceHeading:'experience-intelligence', journeySectionHeading:'journey-mapping', feedbackHeading:'detailed-feedback', aboutHeading:'about' };
 let activeWorkspace = null;
+let strategicMounted = false;
 const recurringThemesRoute = 'visual-intelligence/recurring-themes';
 function workspaceRouteFromHash() {
   const hash = window.location.hash.slice(1);
@@ -1358,7 +1705,13 @@ function activateWorkspace(key, focus = true) {
     else link.removeAttribute('aria-current');
   }
   const isJourney = key === 'journey-mapping';
-  const showReporting = key !== 'about';
+  const showReporting = key !== 'about' && key !== 'strategic-intelligence';
+  if(key==='strategic-intelligence'&&!strategicMounted) {
+    strategicMounted=true;
+    const target=document.getElementById('strategicWorkspaceHost');
+    if(strategic && root.mountStrategicWorkspace) root.mountStrategicWorkspace(target,snapshot,strategic,{publicDemo});
+    else target.textContent='Reconciled Strategic Intelligence evidence unavailable.';
+  }
   document.getElementById('reportingPeriodToolbar').hidden = !showReporting;
   workspaceDates.hidden = !showReporting;
   document.getElementById('resultsDatasetStatus').hidden = showReporting;
@@ -1387,8 +1740,9 @@ document.querySelector('.skip-link').addEventListener('click', event => {
 });
 document.addEventListener('click', event => {
   const link = event.target.closest('a[data-workspace]');
-  if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  event.preventDefault(); navigateWorkspace(link.dataset.workspace);
+  if (!link) return;
+  event.preventDefault();
+  if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) navigateWorkspace(link.dataset.workspace);
 });
 function restoreWorkspace() {
   const route = workspaceRouteFromHash();
@@ -1396,8 +1750,8 @@ function restoreWorkspace() {
     if (route) document.getElementById('loadDemoButton').click();
   } else restoreWorkspaceRoute(route || 'executive-summary');
 }
-window.addEventListener('hashchange', restoreWorkspace);
-window.addEventListener('popstate', restoreWorkspace);
+
+for (const event of ['hashchange','popstate']) root.addEventListener(event, () => {if(host.isConnected) restoreWorkspace();}, {signal:lifetime.signal});
 document.getElementById('journeySectionHeading').addEventListener('focus', () => {
   if (activeWorkspace !== 'journey-mapping') navigateWorkspace('journey-mapping');
 });
@@ -1495,18 +1849,56 @@ function refreshPeriod() {
   const missingOrInvalid = fixture.records.length - datedCount;
   const dateCoverage = missingOrInvalid
     ? `${format(datedCount)} of ${format(fixture.records.length)} feedback records have valid dates. ${format(missingOrInvalid)} ${missingOrInvalid === 1 ? 'record has a missing or invalid date and is' : 'records have missing or invalid dates and are'} excluded from dated periods.`
-    : `All ${format(fixture.records.length)} feedback records have valid dates.`;
+    : `All ${format(fixture.records.length)} feedback records have valid dates; source coverage ${fixture.meta.startDate} to ${fixture.meta.endDate}.`;
   const comparisonStatus = scope.comparison
     ? `${format(data.periodTotals.comparison)} comparison records (${dateLabel(scope.comparison)}).`
     : 'Comparison is off.';
   document.getElementById('dateStatus').textContent =
     `${format(records.length)} ${records.length === 1 ? 'record' : 'records'} in the selected period · ${dateCoverage} ${comparisonStatus}`;
 }
+const calendarRanges = {};
+function addCalendarOptions() {
+  const select = document.getElementById('periodPreset');
+  const custom = [...select.options].find(option=>option.value==='custom');
+  if (!fixture.meta.startDate) {
+    for (const option of select.options) option.disabled = option.value !== 'all';
+    return;
+  }
+  const month = new Date(fixture.meta.startDate.slice(0,7)+'-01T00:00:00Z');
+  while(month.toISOString().slice(0,10)<=fixture.meta.endDate) {
+    const start=month.toISOString().slice(0,10), next=new Date(month);
+    next.setUTCMonth(next.getUTCMonth()+1);
+    const end=new Date(next.getTime()-86400000).toISOString().slice(0,10);
+    const key='month-'+start.slice(0,7);
+    calendarRanges[key]=[start,end];
+    const label=new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric',timeZone:'UTC'}).format(month);
+    select.insertBefore(new Option(label,key), custom);
+    month.setUTCMonth(month.getUTCMonth()+1);
+  }
+  const comparisonSelect = document.getElementById('comparisonPreset');
+  const comparisonCustom = [...comparisonSelect.options].find(option=>option.value==='custom');
+  const lastYear = Number(fixture.meta.endDate.slice(0,4));
+  for(let year=Number(fixture.meta.startDate.slice(0,4));year<=lastYear;year++) {
+    for (let quarter=1; quarter<=4; quarter++) {
+      const start = new Date(Date.UTC(year,(quarter-1)*3,1)).toISOString().slice(0,10);
+      const end = new Date(Date.UTC(year,quarter*3,0)).toISOString().slice(0,10);
+      const quarterKey = year===lastYear ? 'q'+quarter : 'quarter-'+year+'-'+quarter;
+      calendarRanges[quarterKey] = [start,end];
+      const label = ['Jan–Mar','Apr–Jun','Jul–Sep','Oct–Dec'][quarter-1]+' '+year;
+      select.insertBefore(new Option(label,quarterKey),custom);
+      comparisonSelect.insertBefore(new Option(label,quarterKey),comparisonCustom);
+    }
+    const key='year-'+year;
+    calendarRanges[key]=[year+'-01-01',year+'-12-31'];
+    select.insertBefore(new Option('Calendar '+year,key),custom);
+  }
+}
+addCalendarOptions();
 function configureDates() {
   const preset = document.getElementById('periodPreset').value;
   const start = document.getElementById('currentStart'), end = document.getElementById('currentEnd');
   start.disabled = end.disabled = preset !== 'custom';
-  const ranges = { '30': latestWindow(30), '90': latestWindow(90), q3: ['2026-07-01', '2026-09-30'] };
+  const ranges = { '30': latestWindow(30), '90': latestWindow(90), ...calendarRanges };
   if (preset === 'all') [start.value, end.value] = [fixture.meta.startDate, fixture.meta.endDate];
   else if (ranges[preset]) [start.value, end.value] = ranges[preset];
   const enabled = document.getElementById('compareEnabled'); enabled.disabled = preset === 'all';
@@ -1515,7 +1907,7 @@ function configureDates() {
   const cs = document.getElementById('comparisonStart'), ce = document.getElementById('comparisonEnd');
   cs.disabled = ce.disabled = !enabled.checked || comparisonPreset.value !== 'custom';
   if (enabled.checked && comparisonPreset.value !== 'custom') {
-    try { [cs.value, ce.value] = comparisonPreset.value === 'q2' ? ['2026-04-01', '2026-06-30'] : presentation.previous([start.value, end.value]); } catch { /* Validation on Apply keeps existing results intact. */ }
+    try { [cs.value, ce.value] = ranges[comparisonPreset.value] || presentation.previous([start.value, end.value]); } catch { /* Validation on Apply keeps existing results intact. */ }
   }
 }
 for (const id of ['periodPreset', 'compareEnabled', 'comparisonPreset', 'currentStart', 'currentEnd']) document.getElementById(id).addEventListener('change', configureDates);
@@ -1527,8 +1919,8 @@ document.getElementById('periodForm').addEventListener('submit', event => {
   try { presentation.validateScope(next); scope = next; error.hidden = true; refreshPeriod(); }
   catch (failure) { error.textContent = failure.message; error.hidden = false; }
 });
-document.getElementById('periodPreset').value = '90';
-document.getElementById('compareEnabled').checked = true;
+document.getElementById('periodPreset').value = 'all';
+document.getElementById('compareEnabled').checked = false;
 configureDates(); refreshPeriod(); setVisuals(); installToggles();
 feedbackForm.addEventListener('submit', event => event.preventDefault());
 feedbackSearch.addEventListener('input', resetFeedbackPage);
@@ -1572,8 +1964,8 @@ document.getElementById('newAnalysisButton').addEventListener('click', () => {
   clearFeedbackFilters();
   feedbackSort.value = 'newest';
   scope = defaultScope();
-  document.getElementById('periodPreset').value = '90';
-  document.getElementById('compareEnabled').checked = true;
+  document.getElementById('periodPreset').value = 'all';
+  document.getElementById('compareEnabled').checked = false;
   document.getElementById('comparisonPreset').value = 'previous';
   document.getElementById('dateError').hidden = true;
   configureDates(); refreshPeriod();
@@ -1586,10 +1978,9 @@ document.getElementById('newAnalysisButton').addEventListener('click', () => {
   for (const button of document.querySelectorAll('.journey-choice')) button.setAttribute('aria-pressed', 'false');
   document.getElementById('feedbackCount').textContent = '';
   renderVisual('sentiment');
-  resultsExperience.hidden = true;
-  startExperience.hidden = false;
-  document.documentElement.scrollTop = 0;
-  document.getElementById('startHeading').focus();
+  resultsExperience.hidden = false;
+  startExperience.hidden = true;
+  activateWorkspace('executive-summary');
 });
 
 // Reuse the local PDF renderer; read the applied period, never unsubmitted date inputs.
@@ -1599,14 +1990,14 @@ document.getElementById('downloadReportButton').addEventListener('click', () => 
   button.disabled = true;
   try {
     const provenance = journeyModel.project(journeyFixture, scope.current);
-    const generated = new Set([...document.querySelectorAll('.member-journey')].map(row => row.dataset.painPoint));
+    const generatedName = document.querySelector('#generatedJourneyMap:not([hidden])') ? document.querySelector('#journeyDisplay h4')?.textContent : null;
     const model = window.FeedbackDemoReport.build(data, {
       currentLabel: document.getElementById('activePeriod').textContent,
       comparison: scope.comparison ? presentation.project(fixture, languageConfig, {current:scope.comparison,comparison:null}) : null,
-      journeys: provenance.journeys.filter(row => row.supported && generated.has(row.painPoint)),
-      journeysV2: window.DemoJourneyPreview?.reportJourneys(document.getElementById('painPointJourneyOutput')),
+      journeys: data.journeys.filter(row => row.name === generatedName).map(row => ({ painPoint:row.name,name:row.title,recordIds:[...new Set(row.stages.flatMap(stage=>stage.recordIds))],stages:row.stages.map(stage=>({stageLabel:stage.label,recordIds:stage.recordIds,effort:{High:stage.highEffort},priority:{High:stage.highPriority}})) })),
+      journeysV2: window.DemoJourneyPreview?.reportJourneys(document.getElementById('painPointJourneyOutput')) || [],
       journeyRecords: provenance.records,
-      coverage: {totalRecordCount:fixture.records.length,datedRecordCount:fixture.records.length,undatedRecordCount:0}
+      coverage: root.TimeIntelligence.bounds(fixture.records)
     });
     const pdf = window.ExecutiveReportPdf.renderExecutiveReportPdf(model);
     const url = URL.createObjectURL(new Blob([pdf.bytes], {type:'application/pdf'}));
@@ -1620,5 +2011,8 @@ document.getElementById('downloadReportButton').addEventListener('click', () => 
   } finally { button.disabled = !data.summary.total; }
 });
 
-// Known workspace links restore the static demo on refresh without storage or requests.
-if (workspaceRouteFromHash()) document.getElementById('loadDemoButton').click();
+// The authorized host supplies data only after review; history restores only a route.
+if (!publicDemo || workspaceRouteFromHash()) document.getElementById('loadDemoButton').click();
+
+  };
+})(globalThis);

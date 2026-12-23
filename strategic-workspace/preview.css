@@ -1,4 +1,4 @@
-:root {
+:host {
   color-scheme: light;
   --navy: var(--brand-deep, #142d34);
   --ink: #263a40;
@@ -15,7 +15,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; }
+.strategic-body { margin: 0; }
 h1, h2, h3, p, dl, figure, blockquote { margin: 0; }
 h1, h2, h3 { color: var(--navy); line-height: 1.18; }
 h2 { font-size: 1.65rem; letter-spacing: -.018em; }
@@ -468,13 +468,13 @@ textarea { resize: vertical; }
     @bottom-right { content: 'Page ' counter(page) ' of ' counter(pages); color: #53666d; font: 9pt sans-serif; }
   }
   html:has(.strategic-report[open]) { background: white; }
-  body:has(.strategic-report[open]) { color: var(--ink); background: white; font-size: 10pt; }
-  body:has(.strategic-report[open]) > :not(main),
-  body:has(.strategic-report[open]) #preview > :not(#roadmap),
-  body:has(.strategic-report[open]) #roadmap > :not(.strategic-report),
+  .strategic-body:has(.strategic-report[open]) { color: var(--ink); background: white; font-size: 10pt; }
+  .strategic-body:has(.strategic-report[open]) > :not(main),
+  .strategic-body:has(.strategic-report[open]) #preview > :not(#roadmap),
+  .strategic-body:has(.strategic-report[open]) #roadmap > :not(.strategic-report),
   .strategic-report > summary, .report-tools { display: none; }
-  body:has(.strategic-report[open]) main.shell { width: auto; margin: 0; page: strategic-roadmap; }
-  body:has(.strategic-report[open]) #roadmap, .strategic-report, .strategic-report > .report-body {
+  .strategic-body:has(.strategic-report[open]) main.shell { width: auto; margin: 0; page: strategic-roadmap; }
+  .strategic-body:has(.strategic-report[open]) #roadmap, .strategic-report, .strategic-report > .report-body {
     margin: 0;
     padding: 0;
     border: 0;
@@ -484,3 +484,7 @@ textarea { resize: vertical; }
   .report-cover, .report-detail, .report-fields > div { break-inside: avoid; }
   .report-cover h3, .report-initiative h4, .report-detail h5, .report-label { break-after: avoid; }
 }
+:host { display:block; min-width:0; }
+.strategic-body { background:var(--warm); color:var(--ink); padding-block:1rem; }
+.strategic-body .shell { width:100%; }
+.record-evidence { margin-block:.75rem; }

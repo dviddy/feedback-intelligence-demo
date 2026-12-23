@@ -124,6 +124,36 @@
       validation: ['Match each request to an eligible callback event.', 'Check promised windows and evidence availability before classifying late or missed callbacks.'],
       measures: [success('Callbacks fulfilled within the promised window'), success('Repeat contacts about pending callbacks')],
     },
+    {
+      id: 'login.recovery-rejection', journey: 'login-failure', minimumJourneys: 2,
+      support: [feedback(3, /still rejected my sign-in/i)],
+      factor: 'Some reported sign-in attempts remained unsuccessful after recovery guidance.',
+      limitation: 'The reported repeated rejection does not identify an authentication failure mechanism.',
+      action: 'Review the recovery flow with the responsible digital and security teams.',
+      owner: 'Digital Banking', stakeholders: ['Information Security', 'Contact Center'],
+      validation: ['Review approved authentication diagnostic evidence before selecting an intervention.'],
+      measures: [success('Issue resolution share', ['outcomes', 'issueResolution', 'buckets', 'resolved', 'share'])],
+    },
+    {
+      id: 'transfer.status-uncertainty', journey: 'transfer-failure', minimumJourneys: 2,
+      support: [feedback(3, /still couldn.t find the transfer in the history|saw a pending entry but could not tell whether it would complete/i)],
+      factor: 'Some feedback reports uncertainty about transfer completion after assisted contact.',
+      limitation: 'Uncertain status does not establish a failed or duplicate transfer.',
+      action: 'Evaluate clearer transfer status and safe next-step guidance.',
+      owner: 'Payments', stakeholders: ['Digital Banking', 'Contact Center'],
+      validation: ['Compare member-facing status with approved transaction status evidence.'],
+      measures: [success('Known objective completion', ['outcomes', 'objectiveCompletion', 'buckets', 'achieved', 'share'])],
+    },
+    {
+      id: 'callback.status-uncertainty', journey: 'callback', minimumJourneys: 2,
+      support: [feedback(2, /still waiting for the callback and did not know whether the request was pending/i)],
+      factor: 'Some feedback reports uncertainty about pending callback requests.',
+      limitation: 'The comments do not establish a missed promised deadline.',
+      action: 'Evaluate how callback status and next steps are communicated.',
+      owner: 'Contact Center', stakeholders: ['Workforce Management'],
+      validation: ['Verify callback request and fulfillment records and communicated expectations.'],
+      measures: [success('Known objective completion', ['outcomes', 'objectiveCompletion', 'buckets', 'achieved', 'share'])],
+    },
   ];
 
   const journeyId = key => `journey-${key}`;

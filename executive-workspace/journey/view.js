@@ -1,5 +1,9 @@
 /* Executive journey mapping. The explicit legacy route keeps using Journey Mapping V1. */
-(() => {
+(function(root) {
+  root.createLinkedJourneyPreview = function(fixture, shadow) {
+  const window = root;
+  const owner = shadow.ownerDocument;
+  const document = { createElement: tag => owner.createElement(tag), createElementNS: (ns, tag) => owner.createElementNS(ns, tag), createTextNode: text => owner.createTextNode(text), get activeElement() { return shadow.activeElement; }, body: shadow };
   const scenarioFields = {
     monthlyVolume: 'Monthly eligible assisted contact volume',
     costPerContact: 'Estimated cost per assisted contact (USD)',
@@ -39,32 +43,8 @@
     return { errors, results: { monthlyContacts, annualContacts, monthlyGross, annualGross } };
   }
 
-  if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { calculateFinancialScenario };
-    return;
-  }
-
-  if (new URLSearchParams(location.search).get('journeyVersion') === '1') return;
-
-  let loading;
-  const isReady = () => Boolean(window.FEEDBACK_JOURNEY_PROVENANCE_V2
-    && window.FEEDBACK_JOURNEY_MODEL_V2 && window.FEEDBACK_JOURNEY_METRICS_V2 && window.FEEDBACK_JOURNEY_IMPROVEMENT_V2);
-  function load() {
-    if (isReady()) return Promise.resolve();
-    if (!loading) loading = (async () => {
-      for (const src of ['data/journey-provenance-v2.js', 'journey-model-v2.js', 'journey-metrics-v2.js', 'journey-improvement-v2.js']) {
-        await new Promise((resolve, reject) => {
-          const script = document.createElement('script');
-          script.src = src;
-          script.onload = resolve;
-          script.onerror = reject;
-          document.head.append(script);
-        });
-      }
-      if (!isReady()) throw new Error('Journey mapping modules are unavailable');
-    })();
-    return loading;
-  }
+  const isReady = () => Boolean(fixture && window.FEEDBACK_JOURNEY_MODEL_V2 && window.FEEDBACK_JOURNEY_METRICS_V2 && window.FEEDBACK_JOURNEY_IMPROVEMENT_V2);
+  const load = () => isReady() ? Promise.resolve() : Promise.reject(new Error('Linked journey modules unavailable'));
 
   function node(tag, text, className) {
     const element = document.createElement(tag);
@@ -156,10 +136,7 @@
     queueEntered: 'Entered queue', queueAbandoned: 'Left queue', callbackRequested: 'Callback requested',
     callbackCompleted: 'Callback completed', recoveryConfirmed: 'Recovery confirmed', caseReopened: 'Journey reopened', handoffRecorded: 'Handoff recorded',
   };
-  const timestampFormat = new Intl.DateTimeFormat('en-US', {
-    dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC',
-  });
-  const timestampText = value => value ? `${timestampFormat.format(new Date(value))} UTC` : 'Occurrence time unavailable';
+  const timestampText = value => value ? `${dateText(value.slice(0,10))} (date only)` : 'Occurrence time unavailable';
   const dateText = value => reportDates.format(new Date(`${value}T00:00:00Z`));
   const pathCoverage = {
     complete: 'Complete recorded path', partial: 'Partial recorded path',
@@ -343,7 +320,7 @@
           card.dataset.recordId = record.recordId;
           card.dataset.namespace = record.datasetNamespace;
           const supplemental = record.recordId.startsWith('JDEMO2-supplemental-');
-          const sourceName = supplemental ? record.sourceLabel : sourceNames[record.sourceType] ?? record.sourceLabel;
+          const sourceName = record.sourceLabel || sourceNames[record.sourceType];
           const owner = episodes.get(record.episodeId);
           const matches = (supplemental ? expressionRows : primaryRows).get(record.recordId) ?? [];
           const row = matches.length === 1 ? matches[0] : undefined;
@@ -1657,7 +1634,7 @@
     }
     const headingRow = node('div', undefined, 'journey-v2-heading-row');
     headingRow.append(title, detail.shortcut);
-    header.append(headingRow, context, node('p', 'Synthetic journey evidence · Separate from main-analysis feedback totals', 'journey-v2-note'));
+    header.append(headingRow, context, node('p', 'Explicit linked synthetic evidence · Feedback already included in the analysis total', 'journey-v2-note'));
     const measures = node('div', undefined, 'journey-v2-measures');
     measures.setAttribute('aria-label', 'Executive journey measures');
     const resolution = journey.outcomes.issueResolution.buckets.resolved.share;
@@ -1685,7 +1662,7 @@
     method.append(node('summary', 'About this measure'),
       node('p', `The index is (positive − negative) ÷ valid sentiment observations. Positive, neutral, and negative classifications form the denominator. Missing classifications are reported separately. A point requires ${minValidLabelsPerStage} valid observations across ${minDistinctEpisodesPerSentimentStage} distinct journeys.`),
       node('p', 'Each point summarizes a stage. The faces mark sentiment polarity on the scale. Reference stages provide a framework for the journey. Actual paths can skip, repeat, or revisit stages. Expressed emotions are shown only when eligible member evidence explicitly supports them.'));
-    emotional.append(node('h5', 'Member Emotional Journey'), node('p', 'Stage Sentiment', 'journey-v2-note'));
+    emotional.append(node('h5', 'Feedback Sentiment Across Journey'), node('p', 'Stage Sentiment', 'journey-v2-note'));
     const methodology = node('div', undefined, 'journey-v2-methodology');
     methodology.append(
       node('p', 'Summarizes recorded observations. Individual experiences may differ.', 'journey-v2-note'), method);
@@ -1755,7 +1732,7 @@
 
   function prepare(range) {
     const period = range ? { startDate: range[0], endDate: range[1] } : null;
-    const projection = window.FEEDBACK_JOURNEY_MODEL_V2.project(window.FEEDBACK_JOURNEY_PROVENANCE_V2, { period });
+    const projection = window.FEEDBACK_JOURNEY_MODEL_V2.project(fixture, { period });
     const metrics = window.FEEDBACK_JOURNEY_METRICS_V2.measure(projection);
     const { opportunities } = window.FEEDBACK_JOURNEY_IMPROVEMENT_V2.evaluate(projection, metrics);
     const lookup = new Map(projection.evidenceRecords.filter(row => row.datasetNamespace === projection.datasetNamespace)
@@ -1802,7 +1779,7 @@
       render(experienceIds, target, periodLabel) {
         const methodology = node('details', undefined, 'journey-v2-method');
         methodology.append(node('summary', 'What counts as a member journey?'),
-          node('p', 'A member journey links recorded interactions associated with an individual experience. One member may have multiple journeys. Journey counts do not represent verified unique-member counts.'));
+          node('p', 'These fictional linked episodes use explicit authored sequence and exact comments from the main feedback dataset. A journey is counted separately; its feedback records are already included once in feedback totals. Dates have day resolution; elapsed time, member identity and linkage outside these episodes are unavailable.'));
         target.append(node('h3', 'Generated Journey Maps'), methodology);
         for (const experienceId of experienceIds) {
           const { definition, metrics: journey, stageCoverage, assertions, observed, opportunities } = byExperience.get(experienceId);
@@ -1831,5 +1808,6 @@
       ? [...target.children].map(article => reportSnapshots.get(article)?.()).filter(Boolean)
       : [];
   }
-  window.DemoJourneyPreview = { isReady, load, prepare, reportJourneys };
-})();
+  return { isReady, load, prepare, reportJourneys, close: () => activeDrawer?.close() };
+  };
+})(globalThis);

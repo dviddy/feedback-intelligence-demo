@@ -1,0 +1,88 @@
+/* Pure executive projection over the shared validated snapshot. No provider or
+   browser dependencies. All memberships are distinct source-record IDs. */
+(function (root) {
+    const time = typeof module !== 'undefined' && module.exports ? require('./time-intelligence') : root.TimeIntelligence;
+    const range = pair => pair ? { startDate: pair[0], endDate: pair[1] } : null;
+    function validateScope(scope) {
+        if (scope.current) time.validateRange(range(scope.current));
+        if (scope.comparison) {
+            time.validateRange(range(scope.comparison));
+            if (!scope.current || (scope.current[0] <= scope.comparison[1] && scope.comparison[0] <= scope.current[1]))
+                throw new Error('Choose non-overlapping current and comparison periods.');
+        }
+    }
+    function previous(period) {
+        const start = Date.parse(period[0]);
+        const days = (Date.parse(period[1]) - start) / 86400000 + 1;
+        return [new Date(start - days * 86400000).toISOString().slice(0, 10), new Date(start - 86400000).toISOString().slice(0, 10)];
+    }
+    const ids = rows => rows.map(row => row.id);
+    const distinct = values => [...new Set(values)];
+    function project(snapshot, _language, scope = { current: null, comparison: null }) {
+        validateScope(scope);
+        const records = time.selectPeriod(snapshot.records, range(scope.current)).records;
+        const prior = scope.comparison ? time.selectPeriod(snapshot.records, range(scope.comparison)).records : [];
+        const selected = new Set(ids(records)), previousIds = new Set(ids(prior));
+        const lookup = new Map(records.map(row => [row.id, row]));
+        const countBy = (field, values) => Object.fromEntries(values.map(value =>
+            [value, records.filter(row => row[field] === value).length]));
+        const experiences = snapshot.experiences.map(exp => {
+            const recordIds = exp.recordIds.filter(id => selected.has(id));
+            return { ...exp, recordIds, count: recordIds.length, supportingRecordCount: recordIds.length,
+                highPriorityCount: recordIds.filter(id => lookup.get(id).priority === 'High').length,
+                evidenceIds: recordIds.slice(0, 3), phrases: exp.phrases.map(phrase => {
+                    const support = phrase.recordIds.filter(id => selected.has(id));
+                    return { ...phrase, recordIds: support, count: support.length };
+                }).filter(p => p.count >= 3) };
+        }).filter(e => e.count).sort((a,b) => b.count-a.count || a.name.localeCompare(b.name));
+        const establishedPresence = experiences.filter(e => e.kind === 'Established');
+        const established = establishedPresence.filter(e => e.count >= 2);
+        const emerging = experiences.filter(e => e.kind === 'Emerging');
+        const comparisonAvailable = Boolean(scope.comparison && prior.length && records.length);
+        const movement = comparisonAvailable ? snapshot.experiences.filter(e => e.kind === 'Established').map(e => {
+            const currentRecordIds = e.recordIds.filter(id => selected.has(id));
+            const comparisonRecordIds = e.recordIds.filter(id => previousIds.has(id));
+            const currentCount = currentRecordIds.length, comparisonCount = comparisonRecordIds.length;
+            const change = comparisonCount ? (currentCount-comparisonCount)*100/comparisonCount : null;
+            const label = !comparisonCount ? 'New in selected comparison window' : !currentCount ?
+                'No longer observed in selected current period' : Math.abs(currentCount-comparisonCount)<=1 || Math.abs(change)<=10 ?
+                'Stable' : currentCount>comparisonCount ? 'Increasing' : 'Decreasing';
+            return { id:e.id,name:e.name,currentRecordIds,comparisonRecordIds,currentCount,comparisonCount,
+                percentageChange:change,label,currentPrevalence:currentCount/records.length,comparisonPrevalence:comparisonCount/prior.length };
+        }).filter(e => e.currentCount || e.comparisonCount) : [];
+        const eligible = records.filter(r=>r.digitalSignal), migrated=eligible.filter(r=>r.explicitAssistance);
+        const origins=distinct(eligible.flatMap(r=>r.origins)).map(name=>{
+            const eligibleRecordIds=ids(eligible.filter(r=>r.origins.includes(name)));
+            const migratedRecordIds=ids(migrated.filter(r=>r.migrations.some(m=>m.origin===name)));
+            return {name,eligibleRecordIds,migratedRecordIds,eligible:eligibleRecordIds.length,migrated:migratedRecordIds.length};
+        });
+        const destinations=distinct(migrated.flatMap(r=>r.migrations.map(m=>m.destination))).map(name=>{
+            const recordIds=ids(migrated.filter(r=>r.migrations.some(m=>m.destination===name)));
+            return {name,recordIds,migrated:recordIds.length};
+        });
+        const migratedIds=new Set(ids(migrated));
+        const drivers=experiences.map(e=>({name:e.name,recordIds:e.recordIds.filter(id=>migratedIds.has(id))}))
+            .filter(e=>e.recordIds.length).map(e=>({...e,migrated:e.recordIds.length})).sort((a,b)=>b.migrated-a.migrated).slice(0,3);
+        const journeys=snapshot.journeys.map(j=>{
+            const stages=j.stages.map(s=>{
+                const members=s.records.filter(r=>selected.has(r.id));
+                const recordIds=ids(members);
+                return {label:s.label,recordIds,evidenceIds:recordIds.slice(0,3),negative:members.filter(r=>r.sentiment==='Negative').length,
+                    highEffort:members.filter(r=>r.effort==='High').length,highPriority:members.filter(r=>r.priority==='High').length};
+            });
+            return {...j,stages,supportingRecordCount:distinct(stages.flatMap(s=>s.recordIds)).length};
+        }).filter(j=>j.supportingRecordCount);
+        const unclassified=snapshot.unclassified.filter(s=>selected.has(s.recordId));
+        return {meta:snapshot.meta,records,scope,establishedPresence,established,topTrends:established,emerging,movement,comparisonAvailable,
+            periodTotals:{current:records.length,comparison:prior.length},
+            summary:{total:records.length,sentiment:countBy('sentiment',['Positive','Neutral','Negative']),effort:countBy('effort',['Low','Medium','High']),
+                priority:countBy('priority',['Low','Medium','High']),eligibleDigital:eligible.length,migrated:migrated.length,established:established.length,emerging:emerging.length},
+            migration:{eligible:eligible.length,migrated:migrated.length,origins,destinations,drivers,reviewed:(snapshot.migrationReview || []).filter(item=>selected.has(item.recordId))},
+            recurringLanguage:experiences.filter(e=>e.phrases.length),journeys,
+            needsMoreEvidence:{available:true,count:unclassified.length,recordIds:distinct(unclassified.map(s=>s.recordId))},
+            visuals:{sentiment:{title:'Sentiment Mix',rows:['Positive','Neutral','Negative'].map(label=>({label,count:records.filter(r=>r.sentiment===label).length,recordIds:ids(records.filter(r=>r.sentiment===label))}))},
+                domains:{title:'Experience Concentration'},movement:{title:'Trend Movement'},migration:{title:'Digital → Assisted'}}};
+    }
+    const api={project,validateScope,previous};
+    if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.SharedExecutiveProjection=api;
+})(globalThis);

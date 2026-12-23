@@ -90,6 +90,8 @@
     const evidence = new Map(reference.cases.map(item => [item.id, {
       rule: item.rule, qualified: Boolean(item.analysis),
       recordIds: [...new Set(item.analysis?.observations.flatMap(row => row.sources.map(source => source.recordId)) ?? [])],
+      denominatorIds: [...new Set(item.analysis?.denominator.map(row => row.recordId) ?? [])],
+      population: item.population, impact: item.impact, title: item.title,
     }]));
     let contexts, cases, releases, serial;
     function reset() {

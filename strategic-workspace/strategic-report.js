@@ -9,10 +9,11 @@
         const state = snapshot.cases[item.id];
         const measurement = state.measures.find(row => row.revision === item.decision.measureRevision
           && row.proposalRevision === item.revision && row.contextRevision === item.pin.contextRevision);
+        const assessment = state.assessments.find(row => row.revision === item.pin.assessmentRevision && row.contextRevision === item.pin.contextRevision);
         const investigation = state.investigations.find(row => row.revision === item.pin.investigationRevision);
         const context = snapshot.contexts.find(row => row.revision === item.pin.contextRevision);
         return {
-          ...item, sequence: index + 1, measurement, investigation, context,
+          ...item, sequence: index + 1, measurement, investigation, context, assessment,
           targetStatus: !measurement?.data.target ? 'Unavailable'
             : item.decision.targetApproved ? 'Approved (simulated)' : 'Proposed',
         };
@@ -32,7 +33,8 @@
       'Scenario', 'Roadmap release', 'Release decision maker', 'Sequence', 'Opportunity', 'Initiative',
       'Initiative revision', 'Context revision', 'Timing', 'Start date', 'End date', 'Owner', 'Approval conditions',
       'Initiative approver', 'Measurement revision', 'KPI', 'Baseline (fictional assumption)', 'Target',
-      'Target status', 'Target date', 'Actual outcome', 'Evidence revision',
+      'Target status', 'Target date', 'Actual outcome', 'Evidence revision', 'Opportunity title', 'Observed impact',
+      'Supporting records', 'Eligible denominator records', 'Human assessment revision', 'Strategic relevance', 'Human assessment',
     ]];
     for (const item of report.items) {
       const { proposal, pin, decision, measurement } = item;
@@ -41,13 +43,14 @@
         'Synthetic', report.release.revision, report.release.actor, item.sequence, item.id, proposal.name,
         item.revision, pin.contextRevision, proposal.timing, proposal.start, proposal.end, proposal.owner,
         proposal.conditions, decision.actor, measurement?.revision, kpi?.name, kpi?.baseline, kpi?.target,
-        item.targetStatus, kpi?.targetDate, 'Unavailable', pin.evidenceRevision,
+        item.targetStatus, kpi?.targetDate, 'Unavailable', pin.evidenceRevision, pin.evidence.title, pin.evidence.impact,
+        pin.evidence.recordIds.length, pin.evidence.denominatorIds.length, item.assessment?.revision, item.assessment?.relevance, item.assessment?.assessment,
       ]);
     }
     return '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
   }
 
-  function view({ node, button, range }, snapshot, model) {
+  function view({ node, button, range, printReport }, snapshot, model) {
     const reportBody = node('div', { class: 'report-body' });
     const feedback = node('p', { class: 'screen-reader', role: 'status' });
     const versions = node('select', { 'aria-label': 'Roadmap release to report' },
@@ -59,7 +62,7 @@
     const rows = (title, entries) => node('section', { class: 'report-detail' }, node('h5', {}, title), fields(entries));
 
     function initiative(item) {
-      const { proposal, pin, measurement, decision, investigation, context } = item;
+      const { proposal, pin, measurement, decision, investigation, context, assessment } = item;
       const kpi = measurement?.data;
       const schedule = proposal.timing === 'Scheduled' ? range([proposal.start, proposal.end]) : 'Unscheduled';
       return node('article', { class: 'report-initiative' },
@@ -79,6 +82,16 @@
           ...(kpi?.baseline ? [['Baseline provenance', kpi.baselineProvenance]] : []),
           ['Target', kpi?.target ? `${kpi.target} · ${item.targetStatus} · ${kpi.targetDate}` : 'Unavailable'],
           ['Actual outcome', 'Unavailable'],
+        ]),
+        rows('Observed experience impact', [
+          ['Opportunity', pin.evidence.title], ['Observed impact', pin.evidence.impact],
+          ['Eligible population', pin.evidence.population], ['Supporting feedback records', String(pin.evidence.recordIds.length)],
+          ['Eligible denominator records', String(pin.evidence.denominatorIds.length)],
+        ]),
+        rows('Human strategic assessment', [
+          ['Assessment revision', assessment ? 'v' + assessment.revision : 'Unavailable'],
+          ['Strategic relevance', assessment?.relevance], ['Human assessment', assessment?.assessment],
+          ['Decision rationale', assessment?.rationale],
         ]),
         rows('Approval and evidence', [
           ['Initiative approval', author(decision)], ['Approval rationale', decision.rationale],
@@ -101,6 +114,39 @@
       feedback.textContent = '';
     }
 
+    function downloadPdf() {
+      const report = current();
+      const strategicSections = [];
+      const evidenceAppendix = [];
+      const cover = reportBody.querySelector('.report-cover');
+      const pairs = container => [...container.children].filter(child => child.tagName === 'DL').flatMap(dl => [...dl.children]).map(div => ({
+        label: div.querySelector('dt').textContent, value: div.querySelector('dd').textContent,
+      }));
+      strategicSections.push({ title: 'Release information', fields: pairs(cover) });
+      for (const [index, article] of [...reportBody.querySelectorAll('.report-initiative')].entries()) {
+        const item = report.items[index];
+        const title = item.proposal.name;
+        strategicSections.push({ title: 'Initiative ' + item.sequence + ' - ' + title, fields: pairs(article) });
+        for (const detail of article.querySelectorAll('.report-detail')) {
+          const fields = pairs(detail).filter(field => field.label !== 'Supporting record IDs');
+          strategicSections.push({ title: detail.querySelector('h5').textContent, fields });
+        }
+        evidenceAppendix.push({ title, ids: item.pin.evidence.recordIds });
+      }
+      const pdf = window.ExecutiveReportPdf.renderStrategicReportPdf({
+        title: 'Strategic roadmap v' + report.release.revision,
+        filename: 'strategic-roadmap-v' + report.release.revision + '.pdf',
+        periodLabel: range(model.evidenceReceipt.current), strategicSections, evidenceAppendix,
+      });
+      const url = URL.createObjectURL(new Blob([pdf.bytes], { type: 'application/pdf' }));
+      const link = node('a', { href: url, download: pdf.filename });
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      feedback.textContent = 'Synthetic roadmap PDF prepared locally.';
+    }
+
     function downloadCsv() {
       const report = current();
       const url = URL.createObjectURL(new Blob([csv(report)], { type: 'text/csv;charset=utf-8' }));
@@ -117,7 +163,8 @@
     return node('details', { class: 'planning-disclosure strategic-report' },
       node('summary', {}, 'Executive report and export'),
       node('div', { class: 'report-tools' }, versions,
-        button('Print / save PDF', () => window.print(), { class: 'primary' }),
+        button('Download strategic PDF', downloadPdf, { class: 'primary' }),
+        button('Print / save PDF', () => printReport(reportBody), { class: 'outline' }),
         button('Download roadmap CSV', downloadCsv, { class: 'outline' }), feedback), reportBody);
   }
 

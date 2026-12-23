@@ -103,89 +103,20 @@
     return act(5, 'Review for approval', 'approval', 'An authorized fictional leader must review and explicitly decide on the exact proposal and measurement revisions.');
   }
 
-  const drafts = {
-    'sign-in': {
-      scope: 'Compare existing recovery wording with a clearer, security-reviewed next step in a controlled scenario.',
-      outcome: 'Learn whether eligible participants can identify the approved next step after rejected sign-in.',
-      risks: 'Recovery wording could reveal account or credential validity.',
-      dependencies: 'Review recovery language and the controlled scenarios with the applicable security reviewers.',
-      hypothesis: 'Recovery wording may leave members unsure what they can safely correct.',
-      requirements: 'Compare displayed wording and simulated authentication traces across equivalent browser scenarios.',
-      numerator: 'Eligible participants identifying the approved next step',
-      denominator: 'Eligible participants completing the assigned scenario, by variant',
-      definition: 'Share of eligible participants who identify the approved recovery step in their assigned scenario.',
-      population: 'Participants who complete the assigned recovery scenario.',
-      methodology: 'Use equivalent scenarios and eligibility rules for each variant and preserve the control results for comparison.',
-    },
-    callback: {
-      scope: 'Review links among callback requests, documented promised windows and eligible completion records.',
-      outcome: 'Determine whether callback status and promised-window coverage can be evaluated.',
-      risks: 'An open request at cutoff could be mistaken for a missed promise.',
-      dependencies: 'Confirm simulated access to request, promised-window and completion records.',
-      hypothesis: 'Clearer status could help members understand what to expect while waiting.',
-      requirements: 'Reconcile requests and later eligible completions, and check whether promised windows were recorded.',
-      numerator: 'Eligible requests fulfilled within their documented promised window',
-      denominator: 'Evaluable requests whose documented promised window elapsed',
-      definition: 'Share of evaluable eligible requests fulfilled within the documented promised window.',
-      population: 'Requests with an elapsed documented window and evaluable status.',
-      methodology: 'Match request and completion records and report missing windows or unevaluable outcomes separately.',
-    },
-    card: {
-      scope: 'Compare a possible agent confirmation step with a processor status message subject to disclosure review.',
-      outcome: 'Learn whether original-card usability can be confirmed after assisted recovery.',
-      risks: 'An alternative payment could be mistaken for restored use of the original card.',
-      dependencies: 'Confirm authorized processor status access and applicable disclosure requirements.',
-      hypothesis: 'A completed purchase can leave the original card’s usability uncertain.',
-      requirements: 'Check authorized status records and which status wording can be disclosed.',
-      numerator: 'Eligible assisted cases with explicitly confirmed original-card status',
-      denominator: 'Eligible assisted cases with observable original-card status',
-      definition: 'Share of eligible assisted cases with explicitly confirmed original-card status.',
-      population: 'Assisted cases where original-card status is observable.',
-      methodology: 'Review separately whether a purchase completed and whether original-card use was explicitly confirmed.',
-    },
-  };
-
   function suggestions(item, context, group, receipt) {
-    const draft = drafts[item.id];
-    if (!draft || !item.analysis) return { entries: [], evidence: [], note: 'Qualifying evidence is unavailable. Document the human input and its source.' };
-    const support = item.analysis.observations.flatMap(row => row.sources);
-    const qualifications = [...item.analysis.qualifications, ...(item.competingExplanation?.qualifications ?? [])];
-    const attribution = qualifications.find(row => row.reason === 'conflictingEvidence')?.observation.sources[0];
-    const contrast = [...qualifications.flatMap(row => row.qualifyingEvidence.flatMap(entry => entry.sources)),
-      ...item.contextEvidence.filter(row => !row.unavailable)];
-    const evidence = [...new Map([...support, ...(attribution ? [attribution] : []), ...contrast]
-      .map(row => [row.recordId, row])).values()];
-    const exact = rows => rows.map(row => '“' + row.text + '”').join(' ');
-    const contextLabel = context?.data.objectives;
+    if (!item.analysis) return { entries: [], evidence: [], note: 'Qualifying evidence is unavailable.' };
+    const support = item.analysis.observations.slice(0, 5).flatMap(row => row.sources.slice(0, 1));
     const fields = {
-      assessment: {
-        relevance: contextLabel ? 'Assess how ' + item.label.toLowerCase() + ' relates to the simulated objective “' + contextLabel + '”.' : '',
-        assessment: item.impact + ' ' + draft.outcome + ' Confirm institutional fit during human review.',
-        rationale: 'A bounded investigation could clarify this opportunity. ' + draft.requirements,
-      },
-      investigation: {
-        symptoms: item.impact, attribution: attribution ? exact([attribution]) : '',
-        hypotheses: draft.hypothesis, conflicts: exact(contrast), requirements: draft.requirements,
-      },
-      proposal: {
-        name: item.label + ' review', objective: 'Evaluate the proposed approach to ' + item.label.toLowerCase() + ' in a bounded synthetic review.', outcome: draft.outcome,
-        scope: draft.scope, alternatives: 'Keep the current process while the evidence and feasibility are reviewed.',
-        risks: draft.risks, dependencies: draft.dependencies,
-      },
-      measure: {
-        definition: draft.definition, population: draft.population, numerator: draft.numerator,
-        denominator: draft.denominator, methodology: draft.methodology,
-        criteria: 'Review coverage and comparability before deciding whether further work is warranted.',
-      },
+      assessment: { assessment: item.impact + ' Assess the relevance to the institution’s objectives.',
+        rationale: item.question },
+      investigation: { symptoms: item.impact, requirements: item.question },
+      proposal: { name: item.title, objective: item.question, scope: item.next,
+        alternatives: 'Evaluate the current process and the proposed investigation before selecting an intervention.' },
+      measure: { criteria: 'Review evidence coverage and comparability before deciding whether further work is warranted.' }
     };
-    const notes = {
-      assessment: 'Review relevance and write the rationale for the specific decision you are confirming.',
-      investigation: 'Supply any missing attribution, operational corroboration and bounded conclusion through human investigation.',
-      proposal: 'Supply the owner, departments, resources, conditions and any proposed dates.',
-      measure: 'Supply the KPI name, owner, collection source, cadence and any sourced baseline or proposed target.',
-    };
-    return { entries: Object.entries(fields[group] ?? {}).filter(([, value]) => value),
-      evidence, note: notes[group], provenance: receipt + ' · ' + item.rule + (context ? ' · Context v' + context.revision : '') };
+    return { entries: Object.entries(fields[group] || {}).filter(([,value]) => value),
+      evidence: support, provenance: receipt + ' · ' + item.rule + (context ? ' · Context v' + context.revision : ''),
+      note: 'Review and edit draft suggestions. Cause, operational data, owners, resources, measures and targets require human input.' };
   }
 
   window.STRATEGIC_GUIDE = { progress, suggestions };

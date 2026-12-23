@@ -4,7 +4,7 @@
   const levels = ['low', 'medium', 'high'];
   const coverageValues = ['complete', 'partial', 'unknown', 'notApplicable'];
   const sourceTypes = ['syntheticFeedback', 'syntheticEvent', 'syntheticDiagnostic'];
-  const touchpoints = ['Online Banking', 'Mobile App', 'Card / Point of Sale', 'Contact Center / Phone', 'Chat', 'Branch'];
+  const touchpoints = ['Online Banking', 'Mobile App', 'Card / Point of Sale', 'Contact Center / Phone', 'Chat', 'Branch', 'Public Website'];
   const eventKinds = ['queueEntered', 'queueAbandoned', 'callbackRequested', 'callbackCompleted', 'recoveryConfirmed', 'caseReopened', 'handoffRecorded'];
   const outcomeValues = {
     objectiveCompletion: ['achieved', 'partiallyAchieved', 'notAchieved', 'unknown'],
@@ -136,7 +136,7 @@
         'referenceStages', 'qualification', 'capabilities'], id);
       requireValue(typeof definition.painPointId === 'string' && uniqueKey.test(definition.painPointId)
         && !painPointIds.has(definition.painPointId), id, 'invalid or duplicate painPointId');
-      requireValue(typeof definition.mainExperienceId === 'string' && /^demo-[a-z0-9-]+$/.test(definition.mainExperienceId)
+      requireValue(typeof definition.mainExperienceId === 'string' && /^(?:demo-[a-z0-9-]+|tr_[0-9]+)$/.test(definition.mainExperienceId)
         && !discoveryIds.has(definition.mainExperienceId), id, 'invalid or duplicate discovery identity');
       painPointIds.add(definition.painPointId);
       discoveryIds.add(definition.mainExperienceId);

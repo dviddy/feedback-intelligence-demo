@@ -31,7 +31,8 @@
     }
     function renderExecutiveReportPdf(model) {
         const pages = [];
-        let page, y, currentSection = 'Executive Experience Report';
+        const strategic = Array.isArray(model.strategicSections);
+        let page, y, currentSection = strategic ? 'Strategic roadmap' : 'Executive Experience Report';
         function start(title, cover = false, accent = blue) {
             currentSection = title || currentSection;
             page = []; pages.push(page); y = cover ? 0 : 67;
@@ -66,8 +67,8 @@
         function paragraph(value, opts = {}) {
             const size = opts.size || 10, lh = opts.lineHeight || 15, width = opts.width || CONTENT;
             const lines = wrap(value, width, size);
-            ensure(lines.length * lh + 5, opts.title);
-            for (const row of lines) { text(row, opts.x || M, y, size, opts.bold || false, opts.ink || navy); y += lh; }
+            if (lines.length * lh + 5 < H - 150) ensure(lines.length * lh + 5, opts.title);
+            for (const row of lines) { ensure(lh + 5, opts.title); text(row, opts.x || M, y, size, opts.bold || false, opts.ink || navy); y += lh; }
             y += opts.after ?? 7;
         }
         function heading(value) { currentSection = value; ensure(60, value); text(value, M, y, 15, true); line(M, y + 8, W - M, y + 8, rule); y += 24; }
@@ -94,6 +95,27 @@
             }
             y += 5;
         }
+        if (strategic) {
+            start(model.title);
+            paragraph('Synthetic executive report - simulated human decisions', { bold: true, ink: blue, size: 11 });
+            paragraph(model.periodLabel);
+            for (const section of model.strategicSections) {
+                heading(section.title);
+                for (const field of section.fields) {
+                    paragraph(field.label + ': ' + field.value, { size: 10, lineHeight: 14, after: 4 });
+                }
+            }
+            if (model.evidenceAppendix.length) {
+                start('Evidence appendix');
+                paragraph('Exact supporting feedback record identifiers. The identifiers refer to the validated synthetic evidence receipt.');
+                for (const item of model.evidenceAppendix) {
+                    heading(item.title);
+                    for (let index = 0; index < item.ids.length; index += 2) {
+                        paragraph(item.ids.slice(index, index + 2).join('  |  '), { size: 8, lineHeight: 10.5, after: 0 });
+                    }
+                }
+            }
+        } else {
         // Cover
         start('', true);
         rect(0, 0, W, 8, navy); rect(0, 8, W, 3, blue);
@@ -108,7 +130,7 @@
         text(`${model.metadata.total.toLocaleString('en-US')} records`, M, 439, 17, true);
         text('GENERATED', M, 503, 9, true, neutral);
         text(new Date(model.metadata.generatedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC', M, 528, 13);
-        text('Executive first. Evidence available.', M, 675, 11, true, blue);
+        text('Synthetic feedback - precomputed analysis', M, 675, 11, true, blue);
         // Summary
         start('Executive Summary');
         const k = model.executiveSummary;
@@ -123,7 +145,7 @@
             text(value, x + 12, top + 34, 24, true, ink); text(label, x + 12, top + 56, 9, true);
         }
         y = 331; paragraph(k.narrative, { size: 12, lineHeight: 19, after: 12 });
-        if (k.digitalAssistedPercent !== null) paragraph(`Among ${model.digitalAssisted.eligible} eligible digital-friction records, ${model.digitalAssisted.migrated} showed movement to assisted support (${k.digitalAssistedPercent}%).`);
+        if (k.digitalAssistedPercent !== null) paragraph(`Among ${model.digitalAssisted.eligible} eligible digital-touchpoint records, ${model.digitalAssisted.migrated} showed movement to assisted support (${k.digitalAssistedPercent}%).`);
         paragraph('All proportions describe analyzed feedback; they should not be read as rates across every customer or interaction.', { size: 9, ink: neutral });
         bars('Sentiment Mix', model.charts.sentiment, k.total, 3, item => ({
             Negative: REPORT_COLORS.negative, Positive: REPORT_COLORS.positive, Neutral: REPORT_COLORS.neutral
@@ -188,9 +210,17 @@
         // Migration
         start('Digital to Assisted', false, REPORT_COLORS.migration);
         const d = model.digitalAssisted;
-        paragraph(d.rate === null ? 'No eligible digital-friction feedback was available for a migration rate.' :
-            `${d.migrated} of ${d.eligible} eligible digital-friction records showed validated movement to assisted support (${d.rate}%).`, { size: 12, lineHeight: 18, ink: REPORT_COLORS.migration });
-        paragraph('Denominator: analyzed feedback records with evidenced digital friction. This is not a rate of support contact among all customers.', { size: 9, ink: neutral });
+        paragraph(d.rate === null ? 'No eligible digital-touchpoint feedback was available for a migration rate.' :
+            `${d.migrated} of ${d.eligible} eligible digital-touchpoint records showed validated movement to assisted support (${d.rate}%).`, { size: 12, lineHeight: 18, ink: REPORT_COLORS.migration });
+        paragraph('Denominator: historical digital-touchpoint signal eligibility; friction-specific eligibility requires review. Distinct feedback records; destination groups may overlap.', { size: 9, ink: neutral });
+        if (d.reviewed?.length) {
+            heading('Additional reviewed evidence');
+            paragraph(d.reviewed.length + ' separately reviewed records describe assistance after a digital problem. Supplied origin metadata was present, but a validated digital-origin signal was unavailable. The historical validated migration rate is unchanged.');
+            for (const row of d.reviewed) {
+                paragraph(row.recordId + ' | ' + row.suppliedOrigin + ' | ' + row.destination, {size:8, ink:neutral, after:1});
+                paragraph(row.quote, {size:9, after:5});
+            }
+        }
         if (d.origins.length) bars('Digital Origins', d.origins, d.eligible, 4);
         if (d.destinations.length) bars('Assisted Destinations', d.destinations, d.migrated, 4, () => REPORT_COLORS.migration);
         if (d.drivers.length) { heading('Migration-Driving Experiences'); paragraph(d.drivers.map(x => `${x.name} (${x.count})`).join('  |  ')); }
@@ -208,7 +238,7 @@
         for (const [index, journey] of journeysV2.entries()) {
             if (index || model.journeys.length) start('Journey Opportunities');
             heading(journey.name);
-            paragraph(`${journey.period} | Authored synthetic V2 journey evidence. Separate from main-analysis feedback totals.`,
+            paragraph(`${journey.period} | Explicit authored linked metadata. Feedback records are counted once in the main analysis.`,
                 { size: 9, ink: neutral });
             paragraph(journey.overview.join(' '), { size: 9 });
             function section(label, rows) {
@@ -254,8 +284,9 @@
         heading('Methodology and Scope'); paragraph(model.methodology, { size: 9, lineHeight: 14 });
         paragraph(`Scope: ${model.metadata.total} successfully analyzed records; ${model.metadata.period ? `${model.metadata.period.dated} dated and ${model.metadata.period.undated} undated.` : 'No valid feedback dates available.'}`, { size: 9 });
         if (model.metadata.sources.length) paragraph(`Sources represented: ${model.metadata.sources.join(', ')}.`, { size: 9 });
+        }
         // Footers, then serialize a compact PDF 1.4 using base fonts and vector paths.
-        const periodLabel = period(model.metadata.period);
+        const periodLabel = strategic ? model.periodLabel : period(model.metadata.period);
         pages.forEach((commands, index) => {
             commands.push(`${color(rule)} RG 0.6 w ${M} 45 m ${W - M} 45 l S`);
             commands.push(`${color(neutral)} rg BT /F1 8 Tf 1 0 0 1 ${M} 30 Tm (${esc(periodLabel)}) Tj ET`);
@@ -278,8 +309,8 @@
         output += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
         for (const offset of offsets.slice(1)) output += `${String(offset).padStart(10, '0')} 00000 n \n`;
         output += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
-        return { bytes: Uint8Array.from(output, char => char.charCodeAt(0)), pageCount: pages.length, filename: filename(model) };
+        return { bytes: Uint8Array.from(output, char => char.charCodeAt(0)), pageCount: pages.length, filename: strategic ? model.filename : filename(model) };
     }
-    const api = { renderExecutiveReportPdf, filename, REPORT_COLORS };
+    const api = { renderExecutiveReportPdf, renderStrategicReportPdf: renderExecutiveReportPdf, filename, REPORT_COLORS };
     if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ExecutiveReportPdf = api;
 })(globalThis);
