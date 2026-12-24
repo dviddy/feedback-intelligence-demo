@@ -1,6 +1,7 @@
 /* Public Strategic Intelligence controller adapted to an authorized fabricated snapshot. */
 (function(root) {
-  root.mountStrategicWorkspace = function(host, snapshot, strategic, {publicDemo = false} = {}) {
+  root.mountStrategicWorkspace = function(host, snapshot, strategic, {publicDemo = false, reviewExport = null} = {}) {
+  const institutional = snapshot.synthetic === false;
   const shadow=host.attachShadow({mode:'open'});
   const owner=host.ownerDocument;
   const style=owner.createElement('link');
@@ -20,7 +21,7 @@
     root.removeEventListener('afterprint',clearPrint);
   }
   function printReport(reportBody) {
-    if(!host.isConnected || !reportBody.isConnected) return;
+    if(institutional || !host.isConnected || !reportBody.isConnected) return;
     clearPrint();
     printSurface=owner.createElement('div');
     printSurface.className='fi-strategy-print';
@@ -125,7 +126,7 @@
   }
 
   function overview(model, snapshot) {
-    const labels = ['Identified opportunities', 'Approved leadership actions', 'Scheduled initiatives', 'Deferred proposals'];
+    const labels = ['Identified opportunities', institutional ? 'Draft leadership actions' : 'Approved leadership actions', 'Scheduled initiatives', 'Deferred proposals'];
     const state = snapshot || planning.snapshot();
     const summary = summaryMetrics(model, state);
     const context = state.contexts.at(-1);
@@ -134,7 +135,7 @@
       node('div', {},
         node('h1', { id: 'preview-title' }, 'Strategic Intelligence'),
         node('p', { class: 'institution' }, model.context.institution),
-        node('p', { class: 'executive-note' }, 'Fabricated feedback · Human-entered illustrative planning decisions')),
+        node('p', { class: 'executive-note' }, institutional ? 'Institutional feedback · Human-authored planning drafts' : 'Fabricated feedback · Human-entered illustrative planning decisions')),
       node('dl', { class: 'periods', 'aria-label': 'Reporting periods' },
         field('Current period', range(model.evidenceReceipt.current)),
         field('Comparison period', range(model.evidenceReceipt.comparison))),
@@ -143,7 +144,7 @@
         node('summary', {}, 'Institution context'),
         fields([['Strategic objectives', context?.data.objectives || 'Awaiting human input'],
           ['Priorities', context?.data.priorities || model.context.priorities], ['Constraints', context?.data.constraints || model.context.constraints],
-          ['Resources', context?.data.resources || 'Awaiting human input'], ['Provenance', context ? 'Human-entered simulated context v' + context.revision : model.context.provenance]]))] : []));
+          ['Resources', context?.data.resources || 'Awaiting human input'], ['Provenance', context ? (institutional ? 'Human-entered draft context v' : 'Human-entered simulated context v') + context.revision : model.context.provenance]]))] : []));
   }
 
   function opportunityCards(model, snapshot) {
@@ -172,7 +173,7 @@
       paragraph('Human decisions and release are recorded in Interactive Planning.'));
     const timeline=window.STRATEGIC_PLANNING.timeline(latest.items);
     const unscheduled=latest.items.filter(item=>item.proposal.timing==='Unscheduled');
-    return node('section',{id:'roadmap'},titled('Strategic roadmap','Read-only view of released simulated roadmap v'+latest.revision),
+    return node('section',{id:'roadmap'},titled('Strategic roadmap',(institutional ? 'Read-only view of draft roadmap v' : 'Read-only view of released simulated roadmap v')+latest.revision),
       ...(timeline.scheduled.length ? [planningTimeline(timeline)] : [paragraph('No scheduled initiatives in this release.')]),
       block('Released · unscheduled',...(unscheduled.length ? unscheduled.map(item=>paragraph(item.proposal.name+' · '+item.proposal.owner)) : [paragraph('No items in this section.')])),
       paragraph('Release decision: '+latest.actor+' · '+latest.rationale));
@@ -381,7 +382,7 @@
       Initiative:()=> {
         const {proposal,decision}=referenceState();
         return [block('Initiative development',...(proposal ? [fields([['Name',proposal.data.name],['Revision','v'+proposal.revision],
-          ['Decision',decision ? decision.action+' (simulated)' : 'Draft; awaiting human approval'],['Objective',proposal.data.objective],
+          ['Decision',decision ? decision.action+(institutional ? ' (draft)' : ' (simulated)') : 'Draft; awaiting human approval'],['Objective',proposal.data.objective],
           ['Scope',proposal.data.scope],['Owner',proposal.data.owner],['Resources',proposal.data.resources],['Conditions',proposal.data.conditions],
           ['Timing',proposal.data.timing],['Decision rationale',decision?.rationale || 'Unavailable']])] :
           [paragraph('No initiative draft in this session.')]))];
@@ -391,7 +392,7 @@
         return [block('Measurement',...(measure ? [fields([['KPI',measure.data.name],['Definition',measure.data.definition],
           ['Numerator',measure.data.numerator || 'Unavailable'],['Denominator',measure.data.denominator || 'Unavailable'],
           ['Baseline',measure.data.baseline || 'Unavailable'],['Target',measure.data.target || 'Unavailable'],
-          ['Target status',measure.data.target ? (decision?.targetApproved ? 'Approved (simulated)' : 'Proposed') : 'Unavailable'],
+          ['Target status',measure.data.target ? (decision?.targetApproved ? (institutional ? 'Draft target - review required' : 'Approved (simulated)') : 'Proposed') : 'Unavailable'],
           ['Actual outcome','Unavailable']])] : [paragraph('No human-authored measurement plan in this session.')]))];
       },
     };
@@ -497,10 +498,10 @@
       node('div', { class: 'mode-selector', role: 'group', 'aria-label': 'Operating mode' },
         modeButton('walkthrough', 'Executive Walkthrough'), modeButton('planning', 'Interactive Planning')),
       node('p', { class: 'muted' }, interactive
-        ? 'Simulated inputs · Browser memory only · Refresh clears this session'
-        : 'Read-only fabricated evidence · Fixed whole-dataset scope'),
+        ? (institutional ? 'Human planning drafts · Browser memory only · Session close clears drafts' : 'Simulated inputs · Browser memory only · Refresh clears this session')
+        : (institutional ? 'Read-only institutional evidence · Fixed whole-dataset scope' : 'Read-only fabricated evidence · Fixed whole-dataset scope')),
       ...(interactive ? [node('details', { class: 'reset-session' }, node('summary', {}, 'Reset session'),
-        paragraph('Clear all simulated inputs, decisions and releases from this interactive session?'),
+        paragraph(institutional ? 'Clear all working drafts and decisions from this session?' : 'Clear all simulated inputs, decisions and releases from this interactive session?'),
         node('div', { class: 'form-actions' },
           button('Confirm reset', () => {
             planning.reset();
@@ -518,21 +519,21 @@
       opportunityCards(model, snapshot),
       interactive ? planning.roadmapSection(snapshot, render, model) : roadmap(model),
       node('footer', { class: 'preview-footer' },
-        interactive ? 'Interactive planning · Fictional decisions in this browser session'
-          : 'Read-only preview · Reconciled fabricated opportunity evidence'));
+        interactive ? (institutional ? 'Interactive planning · Working drafts require institutional approval outside this session' : 'Interactive planning · Fictional decisions in this browser session')
+          : (institutional ? 'Read-only preview · Reconciled institutional opportunity evidence' : 'Read-only preview · Reconciled fabricated opportunity evidence')));
     announcement.textContent = message;
     if (focus) document.querySelector(focus)?.focus();
   }
 
   try {
     model = window.STRATEGIC_INTELLIGENCE.build(snapshot,strategic);
-    const session = window.STRATEGIC_PLANNING.create(model);
+    const session = window.STRATEGIC_PLANNING.create(model, { captureActions: institutional });
     planning = window.STRATEGIC_PLANNING_VIEW.create({ node, block, paragraph, fields, button, range, cards,
-      timeline: planningTimeline, printReport }, session, model.evidenceReceipt.id);
+      timeline: planningTimeline, printReport, institutional, reviewExport }, session, model.evidenceReceipt.id);
     render();
   } catch (error) {
     mount.replaceChildren(node('h1', {}, 'Strategic Intelligence'),
-      node('p', { role: 'alert' }, 'Strategic Intelligence could not reconcile the authorized fabricated evidence. No planning is available for this result.'));
+      node('p', { role: 'alert' }, 'Strategic Intelligence could not reconcile the authorized feedback evidence. No planning is available for this result.'));
     console.error(error);
   }
   // Removing the results workspace clears the private planning session and DOM.

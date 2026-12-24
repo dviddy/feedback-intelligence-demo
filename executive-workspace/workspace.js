@@ -1,7 +1,9 @@
 /* Executive workspace adapted from public demo main 9cde9f5.
    DOM and route state are local to each mounted view. No data is stored globally. */
 (function(root) {
-  root.mountExecutiveWorkspace = function(host, snapshot, {savedReplay = true, strategic = null, publicDemo = false} = {}) {
+  root.mountExecutiveWorkspace = function(host, snapshot, {savedReplay = true, strategic = null, publicDemo = false, reviewExport = null} = {}) {
+    const institutional = snapshot.synthetic === false;
+    if (institutional && publicDemo) throw new Error('Public demo requires synthetic feedback.');
     host.dataset.sharedExecutiveHost = '';
     const shadow = host.attachShadow({mode:'open'});
     const actualDocument = host.ownerDocument;
@@ -174,7 +176,7 @@
             <div class="intelligence-migration-support">
               <p id="intelligenceMigrationCount"></p>
               <meter id="intelligenceMigrationIndicator" min="0" aria-hidden="true" hidden></meter>
-              <p class="intelligence-note">Rate applies only to eligible analyzed digital-friction feedback records.</p>
+              <p class="intelligence-note">Historical rate applies to records with validated digital-touchpoint signals.</p>
             </div>
           </div>
           <button type="button" class="module-toggle" aria-expanded="false" aria-controls="migrationPanel">Explore migration</button>
@@ -278,12 +280,38 @@
         <p>Designed around the experience management needs of credit unions, community banks and other financial institutions.</p>
       </section>
     </section>
-    <section id="evidencePanel" class="evidence-panel" aria-labelledby="evidenceHeading" hidden><div class="evidence-header"><div><p class="eyebrow">Supporting feedback</p><h2 id="evidenceHeading">Evidence</h2><p id="evidenceContext"></p></div><button id="closeEvidence" type="button">Close evidence</button></div><div id="evidenceChoices" class="evidence-choices" role="group" aria-label="Evidence subsets" hidden></div><div id="evidenceList"></div><button id="moreEvidence" type="button">Show 20 more comments</button><p id="evidenceCount" class="metadata"></p></section>
+    <section id="evidencePanel" class="evidence-panel" aria-labelledby="evidenceHeading" hidden><div class="evidence-header"><div><p class="eyebrow">Supporting feedback</p><h2 id="evidenceHeading">Evidence</h2><p id="evidenceContext"></p></div><button id="closeEvidence" type="button">Close evidence</button></div><div id="evidenceChoices" class="evidence-choices" role="group" aria-label="Evidence subsets" hidden></div><div id="evidenceList"></div><button id="moreEvidence" type="button">Show 20 more comments</button><p id="evidenceCount" class="metadata" role="status"></p></section>
     <footer><span>Feedback Intelligence · Saved fabricated analysis</span><span><span class="footer-disclosure-line">Synthetic, precomputed data</span> <span aria-hidden="true">·</span> <span class="footer-disclosure-line">No new AI processing</span></span></footer>
     </div>
   </main>
 `;
-    if (publicDemo) {
+    const inventory = body.querySelector('.about-inventory');
+    const inventoryValues = inventory.querySelectorAll('dd');
+    inventoryValues[0].textContent = snapshot.records.length.toLocaleString('en-US');
+    inventoryValues[1].textContent = snapshot.linkedJourneys?.episodes?.length.toLocaleString('en-US') ?? 'Unavailable';
+    inventoryValues[2].textContent = snapshot.linkedJourneys?.interactions?.length.toLocaleString('en-US') ?? 'Unavailable';
+    if (institutional) {
+      inventory.parentElement.querySelector('h3').textContent = 'About this dataset';
+      inventory.parentElement.querySelector('p').textContent = 'These totals cover the approved extract independently of the selected reporting period.';
+      const labels = inventory.querySelectorAll('dt');
+      labels[0].textContent = 'Validated feedback records';
+      labels[1].textContent = 'Linked member journeys';
+      body.querySelector('.about-capabilities li:nth-child(5) p').textContent = 'Review evidence-backed opportunities and develop human-authored initiatives and roadmap drafts.';
+      body.querySelector('.header-note').textContent = 'Authenticated institutional analysis';
+      body.querySelector('.page-heading p:not(.eyebrow)').textContent = 'Institutional feedback, organized into established themes, emerging experiences and evidence-backed journey opportunities.';
+      body.querySelector('#resultsDatasetStatus').textContent = 'Validated institutional feedback';
+      body.querySelector('#workspaceDateSlot p').textContent = 'Dates filter the included feedback records.';
+      body.querySelector('#downloadReportButton').hidden = !reviewExport;
+      body.querySelector('#downloadReportButton').textContent = 'Review executive report export';
+      body.querySelector('#reportStatus').textContent = 'Use Reviewed report delivery below the workspace to export an approved copy.';
+      body.querySelector('footer').textContent = 'Feedback Intelligence · Approved institutional extract';
+      const transparency = body.querySelector('.about-transparency');
+      if (transparency) {
+        transparency.querySelector('h3').textContent = 'Analytical transparency';
+        transparency.querySelector('p').textContent = 'Feedback counts describe records and experiences. Linked journey evidence is required to establish individual sequences or outcomes.';
+        transparency.querySelectorAll('p')[1].textContent = 'Where linked episode and interaction metadata is unavailable, member journey metrics are unavailable.';
+      }
+    } else if (publicDemo) {
       body.dataset.publicDemo = '';
       body.querySelector('.header-note').textContent = 'Public demo · Synthetic feedback data';
       body.querySelector('.launch-disclosure').textContent = '5,000 synthetic feedback records · January–December 2026';
@@ -352,13 +380,15 @@ const journeyFixture = { records: [] };
 const journeyModel = { project: () => ({ records: [], journeys: [], byExperience: new Map() }) };
 const byId = new Map([...fixture.records, ...journeyFixture.records].map(record => [record.id, record]));
 const dateLabel = range => range ? `${range[0]} – ${range[1]}` : fixture.meta.startDate ? `${fixture.meta.startDate} – ${fixture.meta.endDate} · All Data` : 'All Data · dates unavailable';
-const currentContext = () => `${dateLabel(scope.current)} · selected synthetic feedback`;
-const comparisonContext = () => `${dateLabel(scope.comparison)} · comparison synthetic feedback`;
+const currentContext = () => `${dateLabel(scope.current)} · selected ${institutional ? "" : "synthetic "}feedback`;
+const comparisonContext = () => `${dateLabel(scope.comparison)} · comparison ${institutional ? "" : "synthetic "}feedback`;
 const movementGroups = item => [
   { label: 'Current', recordIds: item.currentRecordIds, context: currentContext() },
   { label: 'Comparison', recordIds: item.comparisonRecordIds, context: comparisonContext(), comparison: true }
 ];
-const format = value => new Intl.NumberFormat('en-US').format(value);
+const numberFormatter = new Intl.NumberFormat('en-US');
+const format = value => numberFormatter.format(value);
+const sourceDateCoverage = root.TimeIntelligence.bounds(fixture.records);
 const percent = (numerator, denominator, digits = 0) => denominator ? `${(100 * numerator / denominator).toFixed(digits)}%` : '—';
 function el(tag, content, className) {
   const node = document.createElement(tag);
@@ -380,7 +410,7 @@ function showEvidenceBatch() {
   const list = document.getElementById('evidenceList');
   for (const id of selectedEvidence.slice(evidenceShown, evidenceShown + 20)) add(list, feedbackCard(byId.get(id)));
   evidenceShown = Math.min(evidenceShown + 20, selectedEvidence.length);
-  document.getElementById('evidenceCount').textContent = `Showing ${evidenceShown} of ${selectedEvidence.length} synthetic comments`;
+  document.getElementById('evidenceCount').textContent = `Showing ${evidenceShown} of ${selectedEvidence.length} ${institutional ? "" : "synthetic "}comments`;
   document.getElementById('moreEvidence').hidden = evidenceShown >= selectedEvidence.length;
 }
 function selectEvidenceGroup(group, buttons) {
@@ -409,14 +439,20 @@ function openEvidence(title, groups, source) {
   }
   panel.hidden = false;
   selectEvidenceGroup(groups[0], buttons);
-  if (typeof panel.scrollIntoView === 'function') panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (typeof panel.scrollIntoView === 'function') panel.scrollIntoView({ behavior: root.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   document.getElementById('closeEvidence').focus();
 }
 function closeEvidence(restoreFocus = true) {
   document.getElementById('evidencePanel').hidden = true;
   document.getElementById('evidenceList').replaceChildren();
+  document.getElementById('evidenceChoices').replaceChildren();
+  document.getElementById('evidenceChoices').hidden = true;
+  document.getElementById('evidenceContext').textContent = '';
+  document.getElementById('evidenceCount').textContent = '';
   selectedEvidence = []; evidenceShown = 0;
-  if (restoreFocus) (evidenceSource?.isConnected ? evidenceSource :
+  const source = evidenceSource;
+  evidenceSource = null;
+  if (restoreFocus) (source?.isConnected ? source :
     document.querySelector('[data-visual][aria-pressed="true"]'))?.focus();
 }
 function evidenceAction(label, title, groups) {
@@ -506,19 +542,24 @@ function setSummary(prior) {
   renderExecutiveKpis(prior);
   const summary = data.summary;
   const metrics = [
-    ['Feedback Analyzed', format(summary.total), 'Synthetic feedback', records.map(r => r.id)],
+    ['Feedback Analyzed', format(summary.total), institutional ? 'Approved institutional feedback' : 'Synthetic feedback', records.map(r => r.id)],
     ['Negative Share', percent(summary.sentiment.Negative, summary.total), `${format(summary.sentiment.Negative)} records`, records.filter(r => r.sentiment === 'Negative').map(r => r.id)],
     ['High Effort', format(summary.effort.High), `${percent(summary.effort.High, summary.total)} of selected feedback`, records.filter(r => r.effort === 'High').map(r => r.id)],
     ['High Priority', format(summary.priority.High), `${percent(summary.priority.High, summary.total)} of selected feedback`, records.filter(r => r.priority === 'High').map(r => r.id)],
     ['Established Trends', summary.established, 'Two or more supporting records', data.established.flatMap(r => r.recordIds)],
     ['Emerging Experiences', summary.emerging, 'Provisional identities', data.emerging.flatMap(r => r.recordIds)],
     ['Unclassified signals', format(data.needsMoreEvidence.count), 'Signal count · distinct feedback available', data.needsMoreEvidence.recordIds],
-    ['Digital → Assisted', percent(summary.migrated, summary.eligibleDigital, 1), `${summary.migrated} of ${summary.eligibleDigital} eligible records`,
+    ['Digital → Assisted', percent(summary.migrated, summary.eligibleDigital, 1), `${format(summary.migrated)} of ${format(summary.eligibleDigital)} historically eligible records`,
       null, [
         { label: 'Eligible', recordIds: data.migration.origins.flatMap(r => r.eligibleRecordIds), context: currentContext() + ' · eligible digital-touchpoint signals' },
         { label: 'Assisted contact', recordIds: data.migration.destinations.flatMap(r => r.recordIds), context: currentContext() + ' · validated assisted contact' }
       ]]
   ];
+  const friction = data.migration.friction;
+  if (friction?.available) metrics.push(['Digital friction → Assisted', percent(friction.migrated, friction.eligible, 1), `${format(friction.migrated)} of ${format(friction.eligible)} friction-qualified records`, null, [
+    { label:'Friction-qualified', recordIds:friction.eligibleRecordIds, context:currentContext() + ' · friction-qualified digital signals' },
+    { label:'Assisted contact', recordIds:friction.migratedRecordIds, context:currentContext() + ' · validated assisted contact' }
+  ]]);
   for (const [label, value, context, ids, groups] of metrics) {
     const card = el('div', undefined, 'metric'); card.dataset.metric = label;
     add(card, el('div', label, 'metric-label'), el('div', value, 'metric-value'), el('div', context, 'metric-context'));
@@ -818,6 +859,22 @@ function setNeedsEvidence() {
       el('p', format(data.needsMoreEvidence.count) + ' unclassified signals in this period; feedback records may contain multiple signals.'), evidenceAction('View supporting feedback', 'Unclassified signals', oneGroup(data.needsMoreEvidence.recordIds, currentContext())),
       el('p', 'General feedback without a grouped experience has not been reclassified into this category.')));
 }
+function migrationFrictionNote(target) {
+  const friction = data.migration.friction;
+  if (!friction?.available) {
+    add(target, el('p', 'Friction-specific rate unavailable for this analytical snapshot.', 'chart-note'));
+    return;
+  }
+  const section = el('section', undefined, 'migration-review-note');
+  add(section, el('h3', 'Digital friction → Assisted'),
+    el('p', friction.eligible ? `${format(friction.migrated)} of ${format(friction.eligible)} friction-qualified digital feedback records (${percent(friction.migrated, friction.eligible, 1)}) include validated assisted contact.` : 'No friction-qualified digital-feedback records in this period.'),
+    el('p', 'Friction-qualified records contain a validated digital-origin signal with negative sentiment, medium or high effort, or explicit validated assisted contact. This narrower measure is separate from the historical digital-touchpoint rate.'));
+  if (friction.eligible) add(section, evidenceAction('View friction-qualified supporting feedback', 'Digital friction and assisted contact', [
+    { label:'Friction-qualified', recordIds:friction.eligibleRecordIds, context:currentContext() + ' · friction-qualified digital signals' },
+    { label:'Migrated', recordIds:friction.migratedRecordIds, context:currentContext() + ' · validated assisted contact' }
+  ]));
+  add(target, section);
+}
 function migrationReviewNote(target) {
   const reviewed = data.migration.reviewed;
   if (!reviewed?.length) return;
@@ -846,10 +903,11 @@ function setMigration() {
   add(panel, add(el('dl', undefined, 'migration-investigation-totals'),
     migrationMeasure('Eligible digital-touchpoint records', migration.eligible),
     migrationMeasure('Records with validated assisted contact', migration.migrated, 'migration-validated')));
-  add(panel, el('p', 'Eligibility uses the historical digital-touchpoint signal rule; friction-specific eligibility requires methodology review. Explicit assisted contacts are source-bound. Records with validated assisted contact are a subset of eligible digital-touchpoint records. Digital origins include Mobile App, Online Banking, Public Website and ATM. Card / Point of Sale is excluded. This is not a causal or population-wide migration measure.', 'panel-intro'));
+  add(panel, el('p', 'The historical rate uses all validated digital-touchpoint signals. The separately displayed friction-specific rate uses the narrower qualified population. Explicit assisted contacts are source-bound. Records with validated assisted contact are a subset of eligible digital-touchpoint records. Digital origins include Mobile App, Online Banking, Public Website and ATM. Card / Point of Sale is excluded. This is not a causal or population-wide migration measure.', 'panel-intro'));
   if (!migration.eligible) add(panel, el('p', 'No eligible digital-touchpoint evidence in this period; a rate is unavailable.', 'empty-state'));
   else if (!migration.migrated) add(panel, el('p', 'No validated assisted contact observed among selected eligible records.', 'empty-state'));
 
+  migrationFrictionNote(panel);
   migrationReviewNote(panel);
   const origins = el('ul', undefined, 'data-list');
   for (const row of migration.origins) {
@@ -895,7 +953,7 @@ function migrationMeasure(label, value, className) {
 
 function showJourney(journey, target) {
   target.replaceChildren();
-  add(target, el('h4', journey.name), el('p', `${journey.supportingRecordCount} selected-period synthetic records. These are evidenced friction themes within a journey, not a reconstructed individual sequence. No owner or outcome is inferred.`, 'panel-intro'));
+  add(target, el('h4', journey.name), el('p', `${journey.supportingRecordCount} selected-period ${institutional ? "" : "synthetic "}records. These are evidenced friction themes within a journey, not a reconstructed individual sequence. No owner or outcome is inferred.`, 'panel-intro'));
   const list = el('ol', undefined, 'data-list');
   for (const stage of journey.stages) {
     const row = el('li', undefined, 'data-row');
@@ -915,8 +973,8 @@ function showJourney(journey, target) {
 function showJourneyMap(journey, target) {
   target.replaceChildren();
   add(target, el('h4', `${journey.name} — Current-State Journey Friction Map`),
-    el('p', `${journey.supportingRecordCount} supporting synthetic records · ${dateLabel(scope.current)}`, 'row-meta'),
-    el('p', 'An evidence view across current-state friction themes, not a reconstructed individual sequence. Lifecycle stages, member actions and emotions are not included in this demo.', 'panel-intro'));
+    el('p', `${journey.supportingRecordCount} supporting ${institutional ? "" : "synthetic "}records · ${dateLabel(scope.current)}`, 'row-meta'),
+    el('p', institutional ? 'Evidence describes current-state friction themes. Lifecycle stages, linked member actions and emotions require additional explicit source evidence.' : 'An evidence view across current-state friction themes, not a reconstructed individual sequence. Lifecycle stages, member actions and emotions are not included in this demo.', 'panel-intro'));
   const scroll = el('div', undefined, 'journey-map-scroll');
   scroll.tabIndex = 0; scroll.setAttribute('role', 'region'); scroll.setAttribute('aria-label', `${journey.name} journey matrix; scroll horizontally to review columns`);
   const table = el('table', undefined, 'journey-map-matrix');
@@ -1031,7 +1089,7 @@ function setJourneySelection(panel, frictionTarget, frictionChoices) {
   const status = el('p', undefined, 'row-meta'); status.setAttribute('role', 'status');
   const generate = el('button', 'Generate Journey Maps →', 'pain-point-generate'); generate.type = 'button'; generate.disabled = true;
   generate.setAttribute('aria-describedby', 'journeyEligibilityNote');
-  const note = el('p', 'Supported experiences use separate synthetic journey evidence. Analysis rankings and totals are unchanged. Unavailable experiences remain visible and are not replaced.', 'panel-intro'); note.id = 'journeyEligibilityNote';
+  const note = el('p', institutional ? 'Linked member journeys require explicit source metadata. Unavailable journeys remain visible; feedback-based friction maps use the available evidence.' : 'Supported experiences use separate synthetic journey evidence. Analysis rankings and totals are unchanged. Unavailable experiences remain visible and are not replaced.', 'panel-intro'); note.id = 'journeyEligibilityNote';
   const count = el('p', undefined, 'row-meta'); count.id = 'journeySelectionCount';
   if (preview) count.setAttribute('aria-live', 'polite');
   const output = el('section', undefined, 'generated-member-journeys'); output.id = 'painPointJourneyOutput'; output.hidden = true; output.setAttribute('aria-label', 'Generated Journey Maps');
@@ -1439,7 +1497,6 @@ function renderMovementVisual(canvas) {
 }
 function renderMigrationVisual(canvas) {
   const migration = data.migration;
-  migrationReviewNote(canvas);
   if (!migration.eligible || !migration.migrated) add(canvas, el('p', !migration.eligible ? 'No eligible digital-touchpoint evidence; rate unavailable.' : 'No validated assisted contact in this period.', 'empty-state'));
   const headline = el('div', undefined, 'migration-headline');
   const rate = el('p', undefined, 'migration-rate');
@@ -1449,8 +1506,10 @@ function renderMigrationVisual(canvas) {
   const track = el('div', undefined, 'chart-track migration-progress'); track.setAttribute('role', 'img');
   track.setAttribute('aria-label', `${migration.migrated} of ${migration.eligible} eligible digital-touchpoint records include validated assisted contact; ${percent(migration.migrated, migration.eligible, 1)}`);
   const fill = el('span', undefined, 'chart-fill'); fill.style.width = `${migration.eligible ? migration.migrated / migration.eligible * 100 : 0}%`; add(track, fill);
-  add(headline, track, el('p', 'Share under the historical digital-touchpoint eligibility rule. Friction-specific eligibility requires methodology review. Not a percentage of all customers, members or interactions.', 'chart-note'));
+  add(headline, track, el('p', 'Share under the historical digital-touchpoint eligibility rule. See the separate friction-specific rate below. Not a percentage of all customers, members or interactions.', 'chart-note'));
   add(canvas, headline);
+  migrationFrictionNote(canvas);
+  migrationReviewNote(canvas);
   const panels = el('div', undefined, 'migration-panels');
   const originPanel = el('section', undefined, 'migration-analysis migration-origins');
   add(originPanel, el('h3', 'Digital-friction origins'),
@@ -1709,7 +1768,7 @@ function activateWorkspace(key, focus = true) {
   if(key==='strategic-intelligence'&&!strategicMounted) {
     strategicMounted=true;
     const target=document.getElementById('strategicWorkspaceHost');
-    if(strategic && root.mountStrategicWorkspace) root.mountStrategicWorkspace(target,snapshot,strategic,{publicDemo});
+    if(strategic && root.mountStrategicWorkspace) root.mountStrategicWorkspace(target,snapshot,strategic,{publicDemo,reviewExport});
     else target.textContent='Reconciled Strategic Intelligence evidence unavailable.';
   }
   document.getElementById('reportingPeriodToolbar').hidden = !showReporting;
@@ -1823,11 +1882,11 @@ function renderReportingPeriod(prior) {
   }
 }
 function refreshPeriod() {
-  document.getElementById('reportStatus').textContent = '';
+  document.getElementById('reportStatus').textContent = institutional ? 'Use Reviewed report delivery below the workspace to export an approved copy.' : '';
 
   const activeVisual = document.querySelector('[data-visual][aria-pressed="true"]')?.dataset.visual || 'sentiment';
   data = presentation.project(fixture, languageConfig, scope); records = data.records;
-  document.getElementById('downloadReportButton').disabled = !data.summary.total;
+  document.getElementById('downloadReportButton').disabled = !data.summary.total || institutional && !reviewExport;
   closeEvidence(false);
   for (const id of ['summaryMetrics', 'distribution', 'trendsPanel', 'movementPanel', 'emergingPanel', 'migrationPanel', 'needsPanel', 'journeyPanel'])
     document.getElementById(id).replaceChildren();
@@ -1843,10 +1902,8 @@ function refreshPeriod() {
   renderReportingPeriod(prior);
   renderSummaryExperiences();
   document.getElementById('activeTotal').textContent = `${format(records.length)} analyzed feedback records`;
-  const datedCount = fixture.records.filter(row => {
-    try { presentation.validateScope({current:[row.date,row.date],comparison:null}); return true; } catch { return false; }
-  }).length;
-  const missingOrInvalid = fixture.records.length - datedCount;
+  const datedCount = sourceDateCoverage.datedRecordCount;
+  const missingOrInvalid = sourceDateCoverage.undatedRecordCount;
   const dateCoverage = missingOrInvalid
     ? `${format(datedCount)} of ${format(fixture.records.length)} feedback records have valid dates. ${format(missingOrInvalid)} ${missingOrInvalid === 1 ? 'record has a missing or invalid date and is' : 'records have missing or invalid dates and are'} excluded from dated periods.`
     : `All ${format(fixture.records.length)} feedback records have valid dates; source coverage ${fixture.meta.startDate} to ${fixture.meta.endDate}.`;
@@ -1939,8 +1996,17 @@ for (const [button, step] of [[previousFeedback, -1], [nextFeedback, 1]]) {
     if (button.disabled) (step === 1 ? previousFeedback : nextFeedback).focus({preventScroll: true});
   });
 }
-document.getElementById('moreEvidence').addEventListener('click', showEvidenceBatch);
+document.getElementById('moreEvidence').addEventListener('click', () => {
+  const list = document.getElementById('evidenceList');
+  const previous = list.children.length;
+  showEvidenceBatch();
+  const firstNew = list.children[previous];
+  if (firstNew) { firstNew.tabIndex = -1; firstNew.focus(); }
+});
 document.getElementById('closeEvidence').addEventListener('click', () => closeEvidence());
+document.getElementById('evidencePanel').addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !event.defaultPrevented) { event.preventDefault(); closeEvidence(); }
+});
 const startExperience = document.getElementById('startExperience');
 const resultsExperience = document.getElementById('resultsExperience');
 document.getElementById('loadDemoButton').addEventListener('click', () => {
@@ -1985,6 +2051,10 @@ document.getElementById('newAnalysisButton').addEventListener('click', () => {
 
 // Reuse the local PDF renderer; read the applied period, never unsubmitted date inputs.
 document.getElementById('downloadReportButton').addEventListener('click', () => {
+  if (institutional) {
+    reviewExport?.({ kind: 'executive', scope: { current: scope.current && [...scope.current], comparison: scope.comparison && [...scope.comparison] } });
+    return;
+  }
   const button = document.getElementById('downloadReportButton');
   const status = document.getElementById('reportStatus');
   button.disabled = true;

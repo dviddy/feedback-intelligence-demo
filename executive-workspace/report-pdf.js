@@ -31,23 +31,34 @@
     }
     function renderExecutiveReportPdf(model) {
         const pages = [];
+        const pageTags = [];
         const strategic = Array.isArray(model.strategicSections);
-        let page, y, currentSection = strategic ? 'Strategic roadmap' : 'Executive Experience Report';
+        let page, tags, y, currentSection = strategic ? 'Strategic roadmap' : 'Executive Experience Report';
         function start(title, cover = false, accent = blue) {
             currentSection = title || currentSection;
-            page = []; pages.push(page); y = cover ? 0 : 67;
-            if (!cover) { text('FEEDBACK INTELLIGENCE', M, 35, 8, true, neutral);
+            page = []; tags = []; pages.push(page); pageTags.push(tags); y = cover ? 0 : 67;
+            if (!cover) { text('FEEDBACK INTELLIGENCE', M, 35, 8, true, neutral, 'Artifact');
                 line(M, 48, W - M, 48, rule);
-                text(title, M, y, 22, true); rect(M, y + 13, 42, 2, accent); y += 39; }
+                text(title, M, y, 22, true, navy, strategic && pages.length === 1 ? 'H1' : 'H2'); rect(M, y + 13, 42, 2, accent); y += 39; }
         }
-        function text(value, x, top, size = 10, bold = false, ink = navy) {
+        function beginTag(role) {
+            if (role === 'Artifact') page.push('/Artifact BMC');
+            else {
+                page.push(`/${role} <</MCID ${tags.length}>> BDC`);
+                tags.push(role);
+            }
+        }
+        function endTag() { page.push('EMC'); }
+        function text(value, x, top, size = 10, bold = false, ink = navy, role = 'P') {
+            if (role) beginTag(role);
             page.push(`${color(ink)} rg BT /${bold ? 'F2' : 'F1'} ${size} Tf 1 0 0 1 ${fmt(x)} ${fmt(H - top)} Tm (${esc(value)}) Tj ET`);
+            if (role) endTag();
         }
         function rect(x, top, width, height, fill = lightBlue) {
-            page.push(`${color(fill)} rg ${fmt(x)} ${fmt(H - top - height)} ${fmt(width)} ${fmt(height)} re f`);
+            page.push(`/Artifact BMC ${color(fill)} rg ${fmt(x)} ${fmt(H - top - height)} ${fmt(width)} ${fmt(height)} re f EMC`);
         }
         function line(x1, top1, x2, top2, ink = rule) {
-            page.push(`${color(ink)} RG 0.6 w ${fmt(x1)} ${fmt(H - top1)} m ${fmt(x2)} ${fmt(H - top2)} l S`);
+            page.push(`/Artifact BMC ${color(ink)} RG 0.6 w ${fmt(x1)} ${fmt(H - top1)} m ${fmt(x2)} ${fmt(H - top2)} l S EMC`);
         }
         function ensure(height, title) { if (y + height > 722) start(title || currentSection); }
         function wrap(value, width = CONTENT, size = 10) {
@@ -68,11 +79,19 @@
             const size = opts.size || 10, lh = opts.lineHeight || 15, width = opts.width || CONTENT;
             const lines = wrap(value, width, size);
             if (lines.length * lh + 5 < H - 150) ensure(lines.length * lh + 5, opts.title);
-            for (const row of lines) { ensure(lh + 5, opts.title); text(row, opts.x || M, y, size, opts.bold || false, opts.ink || navy); y += lh; }
+            let paragraphOpen = false;
+            for (const [index, row] of lines.entries()) {
+                if (paragraphOpen && y + lh + 5 > 722) { endTag(); paragraphOpen = false; }
+                ensure(lh + 5, opts.title);
+                if (!paragraphOpen) { beginTag('P'); paragraphOpen = true; }
+                text(index < lines.length - 1 ? row + ' ' : row, opts.x || M, y, size, opts.bold || false, opts.ink || navy, null);
+                y += lh;
+            }
+            if (paragraphOpen) endTag();
             y += opts.after ?? 7;
         }
-        function heading(value) { currentSection = value; ensure(60, value); text(value, M, y, 15, true); line(M, y + 8, W - M, y + 8, rule); y += 24; }
-        function sub(value, ink = navy) { ensure(32); text(value, M, y, 11, true, ink); y += 18; }
+        function heading(value) { currentSection = value; ensure(60, value); text(value, M, y, 15, true, navy, 'H2'); line(M, y + 8, W - M, y + 8, rule); y += 24; }
+        function sub(value, ink = navy) { ensure(32); text(value, M, y, 11, true, ink, 'H3'); y += 18; }
         function quote(item, compact = false) {
             if (!item?.quote) return;
             const q = wrap(`"${item.quote}"`, CONTENT - 28, 9).slice(0, 4);
@@ -97,7 +116,7 @@
         }
         if (strategic) {
             start(model.title);
-            paragraph('Synthetic executive report - simulated human decisions', { bold: true, ink: blue, size: 11 });
+            paragraph(model.institutional ? 'Institutional planning draft - review required before institutional approval' : 'Synthetic executive report - simulated human decisions', { bold: true, ink: blue, size: 11 });
             paragraph(model.periodLabel);
             for (const section of model.strategicSections) {
                 heading(section.title);
@@ -120,8 +139,10 @@
         start('', true);
         rect(0, 0, W, 8, navy); rect(0, 8, W, 3, blue);
         text('FEEDBACK INTELLIGENCE', M, 93, 11, true, blue);
-        text('Executive', M, 165, 38, true);
-        text('Experience Report', M, 211, 38, true);
+        beginTag('H1');
+        text('Executive ', M, 165, 38, true, navy, null);
+        text('Experience Report', M, 211, 38, true, navy, null);
+        endTag();
         rect(M, 260, 76, 4, blue);
         rect(M, 301, CONTENT, 66, lightBlue);
         text('ANALYSIS PERIOD', M + 12, 325, 9, true, blue);
@@ -130,7 +151,7 @@
         text(`${model.metadata.total.toLocaleString('en-US')} records`, M, 439, 17, true);
         text('GENERATED', M, 503, 9, true, neutral);
         text(new Date(model.metadata.generatedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC', M, 528, 13);
-        text('Synthetic feedback - precomputed analysis', M, 675, 11, true, blue);
+        text(model.institutional ? 'Approved institutional feedback - reviewed delivery copy' : 'Synthetic feedback - precomputed analysis', M, 675, 11, true, blue);
         // Summary
         start('Executive Summary');
         const k = model.executiveSummary;
@@ -142,7 +163,7 @@
         for (const [i, [label, value, ink]] of metrics.entries()) {
             const col = i % 3, row = Math.floor(i / 3), x = M + col * 172, top = 119 + row * 90;
             rect(x, top, 160, 78); rect(x, top, 160, 2, ink);
-            text(value, x + 12, top + 34, 24, true, ink); text(label, x + 12, top + 56, 9, true);
+            text(label, x + 12, top + 56, 9, true); text(value, x + 12, top + 34, 24, true, ink);
         }
         y = 331; paragraph(k.narrative, { size: 12, lineHeight: 19, after: 12 });
         if (k.digitalAssistedPercent !== null) paragraph(`Among ${model.digitalAssisted.eligible} eligible digital-touchpoint records, ${model.digitalAssisted.migrated} showed movement to assisted support (${k.digitalAssistedPercent}%).`);
@@ -212,11 +233,16 @@
         const d = model.digitalAssisted;
         paragraph(d.rate === null ? 'No eligible digital-touchpoint feedback was available for a migration rate.' :
             `${d.migrated} of ${d.eligible} eligible digital-touchpoint records showed validated movement to assisted support (${d.rate}%).`, { size: 12, lineHeight: 18, ink: REPORT_COLORS.migration });
-        paragraph('Denominator: historical digital-touchpoint signal eligibility; friction-specific eligibility requires review. Distinct feedback records; destination groups may overlap.', { size: 9, ink: neutral });
+        paragraph('Historical rate denominator: all validated digital-touchpoint signals. Distinct feedback records; destination groups may overlap.', { size: 9, ink: neutral });
+        if (d.friction) {
+            heading('Digital Friction to Assisted');
+            paragraph(d.friction.rate === null ? 'No friction-qualified digital feedback in this period.' : `${d.friction.migrated} of ${d.friction.eligible} friction-qualified digital feedback records showed validated assisted contact (${d.friction.rate}%).`);
+            paragraph('Friction-qualified: validated digital-origin signal with negative sentiment, medium or high effort, or explicit validated assistance. The historical rate remains separate.', { size: 9, ink: neutral });
+        }
         if (d.reviewed?.length) {
             heading('Additional reviewed evidence');
             paragraph(d.reviewed.length + ' separately reviewed records describe assistance after a digital problem. Supplied origin metadata was present, but a validated digital-origin signal was unavailable. The historical validated migration rate is unchanged.');
-            for (const row of d.reviewed) {
+            for (const row of model.institutional ? [] : d.reviewed) {
                 paragraph(row.recordId + ' | ' + row.suppliedOrigin + ' | ' + row.destination, {size:8, ink:neutral, after:1});
                 paragraph(row.quote, {size:9, after:5});
             }
@@ -269,16 +295,26 @@
         paragraph('Recurring concepts require at least 3 distinct records. Counts describe this feedback sample.', { size: 9, ink: neutral });
         for (const item of model.recurringLanguage) {
             ensure(92, 'How Customers Describe Experiences'); sub(`${item.experienceType} · ${item.theme} - ${item.count} supporting records`);
-            const phrases = `Recurring language: ${item.phrases.map(p => `"${p.text}" (${p.count})`).join('  |  ')}`;
+            const phrases = model.institutional ? "Supporting phrase text excluded from this delivery copy." : `Recurring language: ${item.phrases.map(p => `"${p.text}" (${p.count})`).join('  |  ')}`;
             const phraseLines = wrap(phrases, CONTENT - 24, 9);
             ensure(phraseLines.length * 15 + 12);
             rect(M, y - 10, CONTENT, phraseLines.length * 15 + 13, lightBlue);
             paragraph(phrases, { size: 9, x: M + 12, width: CONTENT - 24, ink: navy, after: 8 });
             if (item.evidence[0]) { paragraph('Supporting evidence', { size: 8, bold: true, ink: neutral, after: 0 }); quote(item.evidence[0]); }
         }
+        if (model.strategicOpportunities?.length) {
+            start('Strategic Intelligence - Whole Dataset');
+            paragraph('Evidence-backed opportunities for human review. No institutional priorities or decisions are presumed.');
+            for (const item of model.strategicOpportunities) {
+                heading(item.title);
+                paragraph(item.impact);
+                paragraph(item.suggestion);
+                paragraph(item.limitations, { size: 9, ink: neutral });
+            }
+        }
         // Appendix / method
         start('Supporting Evidence');
-        if (!model.evidence.length) paragraph('No supporting excerpts were available.');
+        if (!model.evidence.length) paragraph(model.institutional ? 'Supporting feedback remains available in the authenticated workspace; excerpts are excluded from this delivery copy.' : 'No supporting excerpts were available.');
         for (const item of model.evidence) quote(item);
         ensure(24 + wrap(model.methodology, CONTENT, 9).length * 14 + 5, 'Methodology and Scope');
         heading('Methodology and Scope'); paragraph(model.methodology, { size: 9, lineHeight: 14 });
@@ -288,27 +324,47 @@
         // Footers, then serialize a compact PDF 1.4 using base fonts and vector paths.
         const periodLabel = strategic ? model.periodLabel : period(model.metadata.period);
         pages.forEach((commands, index) => {
-            commands.push(`${color(rule)} RG 0.6 w ${M} 45 m ${W - M} 45 l S`);
+            commands.push(`/Artifact BMC ${color(rule)} RG 0.6 w ${M} 45 m ${W - M} 45 l S`);
             commands.push(`${color(neutral)} rg BT /F1 8 Tf 1 0 0 1 ${M} 30 Tm (${esc(periodLabel)}) Tj ET`);
-            commands.push(`${color(neutral)} rg BT /F1 8 Tf 1 0 0 1 ${W - M - 67} 30 Tm (Page ${index + 1} of ${pages.length}) Tj ET`);
+            commands.push(`${color(neutral)} rg BT /F1 8 Tf 1 0 0 1 ${W - M - 67} 30 Tm (Page ${index + 1} of ${pages.length}) Tj ET EMC`);
         });
         const objects = ['<< /Type /Catalog /Pages 2 0 R >>', '',
             '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
             '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>'];
         const refs = [];
-        for (const commands of pages) {
+        for (const [index, commands] of pages.entries()) {
             const content = commands.join('\n') + '\n', pageId = objects.length + 1, streamId = pageId + 1;
             refs.push(`${pageId} 0 R`);
-            objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${streamId} 0 R >>`);
+            objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /StructParents ${index} /Tabs /S /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${streamId} 0 R >>`);
             objects.push(`<< /Length ${content.length} >>\nstream\n${content}endstream`);
         }
         objects[1] = `<< /Type /Pages /Kids [${refs.join(' ')}] /Count ${pages.length} >>`;
+        // The parent tree maps each page's marked-content IDs to its exact structure elements.
+        // Decorative graphics and running page furniture are artifacts, not reading-order content.
+        const rootId = objects.length + 1, documentId = rootId + 1, parentTreeId = rootId + 2;
+        objects.push('', '', '');
+        const children = [], parents = [];
+        for (const [index, roles] of pageTags.entries()) {
+            const entries = [];
+            for (const [mcid, role] of roles.entries()) {
+                const id = objects.length + 1;
+                objects.push(`<< /Type /StructElem /S /${role} /P ${documentId} 0 R /Pg ${refs[index]} /K ${mcid} >>`);
+                children.push(`${id} 0 R`); entries.push(`${id} 0 R`);
+            }
+            parents.push(`${index} [${entries.join(' ')}]`);
+        }
+        objects[rootId - 1] = `<< /Type /StructTreeRoot /K ${documentId} 0 R /ParentTree ${parentTreeId} 0 R /ParentTreeNextKey ${pages.length} >>`;
+        objects[documentId - 1] = `<< /Type /StructElem /S /Document /P ${rootId} 0 R /K [${children.join(' ')}] >>`;
+        objects[parentTreeId - 1] = `<< /Nums [${parents.join(' ')}] >>`;
+        const infoId = objects.length + 1;
+        objects.push(`<< /Title (${esc(strategic ? model.title : 'Feedback Intelligence Executive Experience Report')}) >>`);
+        objects[0] = `<< /Type /Catalog /Pages 2 0 R /Lang (en-US) /MarkInfo << /Marked true >> /StructTreeRoot ${rootId} 0 R /ViewerPreferences << /DisplayDocTitle true >> >>`;
         let output = '%PDF-1.4\n', offsets = [0];
         for (const [index, object] of objects.entries()) { offsets.push(output.length); output += `${index + 1} 0 obj\n${object}\nendobj\n`; }
         const xref = output.length;
         output += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
         for (const offset of offsets.slice(1)) output += `${String(offset).padStart(10, '0')} 00000 n \n`;
-        output += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+        output += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info ${infoId} 0 R >>\nstartxref\n${xref}\n%%EOF`;
         return { bytes: Uint8Array.from(output, char => char.charCodeAt(0)), pageCount: pages.length, filename: strategic ? model.filename : filename(model) };
     }
     const api = { renderExecutiveReportPdf, renderStrategicReportPdf: renderExecutiveReportPdf, filename, REPORT_COLORS };

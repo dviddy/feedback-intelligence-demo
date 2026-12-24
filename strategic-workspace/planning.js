@@ -85,7 +85,7 @@
     };
   }
 
-  function create(reference) {
+  function create(reference, { captureActions = false } = {}) {
     const receipt = reference.evidenceReceipt.id;
     const evidence = new Map(reference.cases.map(item => [item.id, {
       rule: item.rule, qualified: Boolean(item.analysis),
@@ -301,11 +301,23 @@
       return clone(record);
     }
 
-    return {
-      reset, saveContext, assess, investigate, saveProposal, saveMeasure, decide, release,
-      snapshot: () => clone({ contexts, cases, releases, available: candidates() }),
-    };
+    const operations = { saveContext, assess, investigate, saveProposal, saveMeasure, decide, release };
+    const actions = [];
+    const session = { ...operations, reset, snapshot: () => clone({ contexts, cases, releases, available: candidates() }) };
+    if (captureActions) {
+      for (const [name, operation] of Object.entries(operations)) {
+        session[name] = (...args) => {
+          const result = operation(...args);
+          actions.push({ name, args: clone(args) });
+          return result;
+        };
+      }
+      session.reset = () => { reset(); actions.length = 0; };
+      session.actions = () => clone(actions);
+    }
+    return session;
   }
 
-  window.STRATEGIC_PLANNING = { create, leadership, analyst, strategy, proposalGaps, measurementGaps, timeline };
+  const api = { create, leadership, analyst, strategy, proposalGaps, measurementGaps, timeline };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else window.STRATEGIC_PLANNING = api;
 })();

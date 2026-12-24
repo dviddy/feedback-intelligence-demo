@@ -12,11 +12,11 @@
         return value;
     }
     function build(snapshot, strategic) {
-        requireThat(snapshot?.synthetic === true && strategic?.synthetic === true && strategic.release === 'HOLD',
+        requireThat(typeof snapshot?.synthetic === 'boolean' && snapshot.synthetic === strategic?.synthetic && strategic.release === 'HOLD',
             'Only reconciled fabricated planning evidence is available.');
         const receipt = strategic.evidenceReceipt;
         const publicSynthetic = receipt.scope === 'public_synthetic';
-        if (publicSynthetic) requireThat(receipt.binding === snapshot.sourceDigest &&
+        if (publicSynthetic) requireThat(snapshot.synthetic && receipt.binding === snapshot.sourceDigest &&
             typeof receipt.datasetId === 'string' && !Object.hasOwn(receipt, 'authenticationEpoch') &&
             !Object.hasOwn(receipt, 'reviewRevision'), 'Invalid public synthetic evidence receipt.');
         else requireThat(Number.isSafeInteger(receipt.reviewRevision) && Number.isSafeInteger(receipt.authenticationEpoch),
@@ -68,13 +68,14 @@
             };
         });
         requireThat(new Set(cases.map(item => item.id)).size === cases.length, 'Duplicate opportunity identity.');
-        return freeze({ context: { institution: 'Fabricated feedback engagement', priorities: 'Awaiting human input',
-                constraints: 'Awaiting human input', provenance: 'Previously validated fabricated analytical evidence' },
+        return freeze({ context: { institution: snapshot.synthetic ? 'Fabricated feedback engagement' : 'Approved institutional engagement', priorities: 'Awaiting human input',
+                constraints: 'Awaiting human input', provenance: snapshot.synthetic ? 'Previously validated fabricated analytical evidence' : 'Reconciled institutional feedback evidence' },
             evidenceReceipt: { id: (publicSynthetic ? [receipt.datasetId, snapshot.sourceDigest] : [snapshot.sourceDigest, receipt.datasetId, receipt.binding, receipt.reviewRevision, receipt.authenticationEpoch]).join(' / '), current: dates.length ? [dates[0], dates.at(-1)] : null,
                 comparison: null, registryVersions: receipt.registryVersions },
             cases, limitations: ['Observations describe feedback records, not linked people, episodes or verified causality.',
-                'Historical digital-touchpoint eligibility awaits friction-specific methodology review. No default institutional priorities, costs, or approval assumptions.'],
+                'Strategic opportunities use the reconciled historical digital-touchpoint population. The friction-specific measure is reported separately. No default institutional priorities, costs, or approval assumptions.'],
             plan: { scheduled: [], unscheduled: [], deferred: [], released: false } });
     }
-    root.STRATEGIC_INTELLIGENCE = { build };
+    if (typeof module !== 'undefined' && module.exports) module.exports = { build };
+    else root.STRATEGIC_INTELLIGENCE = { build };
 })(globalThis);

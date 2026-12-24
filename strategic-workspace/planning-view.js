@@ -84,7 +84,7 @@
       let input;
       if (Array.isArray(type)) {
         input = node('select', { name }, node('option', { value: '' }, 'Choose…'),
-          ...type.map(value => node('option', { value }, value)));
+          ...type.map(value => node('option', { value }, h.institutional && name === 'role' ? value.replace(/^Simulated /, '') : value)));
       } else if (type) {
         input = node('input', { name, type });
       } else {
@@ -96,7 +96,7 @@
         input.defaultValue = saved ?? '';
       }
       input.value = saved ?? '';
-      return node('label', { class: 'input-field' }, node('span', {}, label), input);
+      return node('label', { class: 'input-field' }, node('span', {}, h.institutional && name === 'baseline' ? 'Human-supplied baseline (optional)' : label), input);
     }
 
     const inputs = (schema, saved = {}) => node('div', { class: 'planning-fields' },
@@ -106,10 +106,10 @@
     const check = (name, label) => node('label', { class: 'check-field' },
       node('input', { type: 'checkbox', name }), node('span', {}, label));
     const identity = role => [
-      inputs([['actor', 'Simulated decision maker', 'text'], ['role', 'Simulated role', [role]], ['rationale', 'Decision rationale']],
+      inputs([['actor', h.institutional ? 'Draft author' : 'Simulated decision maker', 'text'], ['role', h.institutional ? 'Draft role' : 'Simulated role', [role]], ['rationale', 'Decision rationale']],
         { actor: remembered.actor, role: remembered.role === role ? role : '' }),
-      check('remember', 'Remember this fictional name and role for this session'),
-      check('confirm', 'I verified the applicable role and confirm this simulated human decision.'),
+      check('remember', h.institutional ? 'Remember this name and role for this draft session' : 'Remember this fictional name and role for this session'),
+      check('confirm', h.institutional ? 'I confirm this human-authored planning draft. Institutional approval is required separately.' : 'I verified the applicable role and confirm this simulated human decision.'),
     ];
     const checked = (data, key) => data[key] === 'on';
 
@@ -137,7 +137,7 @@
         population: 'Eligible population', numerator: 'Numerator', denominator: 'Denominator',
         methodology: 'Collection methodology', criteria: 'Review considerations' };
       return details('Draft assistance',
-        note('Preview local synthetic suggestions. Accept to fill empty fields only.'),
+        note('Preview local drafting suggestions. Accept to fill empty fields only.'),
         ...(draft.entries.length ? [fields(draft.entries.map(([name, value]) => [labels[name], value])),
           details('Suggestion evidence', note(draft.provenance),
             ...draft.evidence.map(row => node('figure', { class: 'quote' }, node('blockquote', {}, row.text),
@@ -178,7 +178,7 @@
 
     const authorInput = data => ({ ...data, confirm: checked(data, 'confirm') });
     const decisionInfo = record => fields([
-      ['Simulated decision maker', record.actor], ['Authority', record.role],
+      [h.institutional ? 'Draft author' : 'Simulated decision maker', record.actor], ['Authority', h.institutional ? record.role.replace(/^Simulated /, '') : record.role],
       ['Decision rationale', record.rationale], ['Decision sequence', String(record.sequence)],
       ['Context and evidence', `Context v${record.contextRevision} · ${record.evidenceRevision}`],
     ]);
@@ -187,7 +187,7 @@
       const context = latest(snapshot.contexts);
       return node('section', { class: 'planning-section', id: 'planning-context' },
         node('h2', {}, 'Institutional context'),
-        paragraph('Enter fictional institutional inputs for this planning session.'),
+        paragraph(h.institutional ? 'Enter institution-specific inputs for human review. These remain working drafts.' : 'Enter fictional institutional inputs for this planning session.'),
         ...(context ? [
           note(`Current context v${context.revision}`),
           details('Review current context', labeledValues(contextFields, context.data)),
@@ -343,8 +343,8 @@
       const targetApproved = approval?.action === 'approve' && approval.targetApproved && approval.measureRevision === measure?.revision;
       return [
         cards([
-          ['Baseline', data?.baseline || 'Unavailable', data?.baseline ? 'Fictional assumption' : ''],
-          ['Target', data?.target || 'Unavailable', data?.target ? `${targetApproved ? 'Approved · simulated' : 'Proposed'}${data.targetDate ? ' · ' + data.targetDate : ''}` : ''],
+          ['Baseline', data?.baseline || 'Unavailable', data?.baseline ? (h.institutional ? 'Human-supplied assumption' : 'Fictional assumption') : ''],
+          ['Target', data?.target || 'Unavailable', data?.target ? `${targetApproved ? (h.institutional ? 'Draft target · review required' : 'Approved · simulated') : 'Proposed'}${data.targetDate ? ' · ' + data.targetDate : ''}` : ''],
           ['Actual outcome', 'Unavailable'],
         ]),
         ...(data ? [
@@ -392,7 +392,7 @@
       const approvedDetails = row => details(`${row.proposal.name} · v${row.revision}`,
         paragraph(`${row.proposal.owner} · ${schedule(row.proposal)}${row.sequence ? ' · Sequence ' + row.sequence : ''}`), decisionInfo(row.decision),
         fields([['Conditions', row.proposal.conditions], ['Dependencies', row.proposal.dependencies]]));
-      const releaseDetails = plan => details(`Released roadmap v${plan.revision}`,
+      const releaseDetails = plan => details(`${h.institutional ? 'Roadmap draft' : 'Released roadmap'} v${plan.revision}`,
         decisionInfo(plan), ...plan.items.map((row, index) => details(`Sequence ${index + 1}`, approvedDetails(row))));
       const scheduled = released?.items.filter(row => row.proposal.timing === 'Scheduled') ?? [];
       const unscheduled = released?.items.map((row, index) => ({ ...row, sequence: index + 1 }))
@@ -418,9 +418,10 @@
 
       return node('section', { id: 'roadmap', class: 'planning-section' },
         node('h2', {}, 'Strategic roadmap'),
-        released ? paragraph(`Released roadmap v${released.revision} · Simulated release by ${released.actor}`)
+        released ? paragraph(h.institutional ? `Roadmap draft v${released.revision} · Prepared by ${released.actor}` : `Released roadmap v${released.revision} · Simulated release by ${released.actor}`)
           : note('No roadmap release in this session. Approval and release are separate decisions.'),
-        ...(released ? [window.STRATEGIC_REPORT.view({ node, button, range, printReport: h.printReport }, snapshot, model)] : []),
+        ...(released && h.institutional ? [h.reviewExport ? window.STRATEGIC_REPORT.view({ node, button, range, reviewExport: revision => h.reviewExport({ kind: 'strategic', revision, actions: session.actions() }) }, snapshot, model) : note('Use the authenticated reviewed report delivery workflow.')] : []),
+        ...(released && !h.institutional ? [window.STRATEGIC_REPORT.view({ node, button, range, printReport: h.printReport }, snapshot, model)] : []),
         ...(scheduled.length ? [timeline(domain.timeline(released.items))] : []),
         node('div', { class: 'plan-grid' },
           itemList('Released · unscheduled', unscheduled.map(approvedDetails)),
@@ -466,8 +467,8 @@
       if (tab === 'Measurement') return measurementPanel(item, state, context, done);
       return [block('Planning status', opportunityBadge(item, snapshot),
         button('View exact evidence', jumpEvidence, { class: 'text-link' }),
-        paragraph('Record the simulated assessment in Assessment to begin planning.'),
-        note('The supporting evidence comes from the bundled walkthrough fixtures. All institutional decisions in this session are fictional inputs.'))];
+        paragraph(h.institutional ? 'Record the draft assessment in Assessment to begin planning.' : 'Record the simulated assessment in Assessment to begin planning.'),
+        note(h.institutional ? 'The supporting evidence comes from the approved extract. Decisions and releases in this session remain working drafts pending institutional approval.' : 'The supporting evidence comes from the bundled walkthrough fixtures. All institutional decisions in this session are fictional inputs.'))];
     }
 
     function progress(item, snapshot, navigate) {

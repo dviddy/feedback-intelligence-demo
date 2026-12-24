@@ -28,11 +28,11 @@
     return `"${safe.replaceAll('"', '""')}"`;
   }
 
-  function csv(report) {
+  function csv(report, institutional = false) {
     const rows = [[
       'Scenario', 'Roadmap release', 'Release decision maker', 'Sequence', 'Opportunity', 'Initiative',
       'Initiative revision', 'Context revision', 'Timing', 'Start date', 'End date', 'Owner', 'Approval conditions',
-      'Initiative approver', 'Measurement revision', 'KPI', 'Baseline (fictional assumption)', 'Target',
+      'Initiative approver', 'Measurement revision', 'KPI', institutional ? 'Baseline (human-supplied)' : 'Baseline (fictional assumption)', 'Target',
       'Target status', 'Target date', 'Actual outcome', 'Evidence revision', 'Opportunity title', 'Observed impact',
       'Supporting records', 'Eligible denominator records', 'Human assessment revision', 'Strategic relevance', 'Human assessment',
     ]];
@@ -40,17 +40,17 @@
       const { proposal, pin, decision, measurement } = item;
       const kpi = measurement?.data;
       rows.push([
-        'Synthetic', report.release.revision, report.release.actor, item.sequence, item.id, proposal.name,
+        institutional ? 'Institutional planning draft' : 'Synthetic', report.release.revision, report.release.actor, item.sequence, item.id, proposal.name,
         item.revision, pin.contextRevision, proposal.timing, proposal.start, proposal.end, proposal.owner,
         proposal.conditions, decision.actor, measurement?.revision, kpi?.name, kpi?.baseline, kpi?.target,
-        item.targetStatus, kpi?.targetDate, 'Unavailable', pin.evidenceRevision, pin.evidence.title, pin.evidence.impact,
+        institutional && item.targetStatus === 'Approved (simulated)' ? 'Draft target - review required' : item.targetStatus, kpi?.targetDate, 'Unavailable', institutional ? 'Reconciled internal evidence' : pin.evidenceRevision, pin.evidence.title, pin.evidence.impact,
         pin.evidence.recordIds.length, pin.evidence.denominatorIds.length, item.assessment?.revision, item.assessment?.relevance, item.assessment?.assessment,
       ]);
     }
     return '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
   }
 
-  function view({ node, button, range, printReport }, snapshot, model) {
+  function view({ node, button, range, printReport, reviewExport }, snapshot, model) {
     const reportBody = node('div', { class: 'report-body' });
     const feedback = node('p', { class: 'screen-reader', role: 'status' });
     const versions = node('select', { 'aria-label': 'Roadmap release to report' },
@@ -78,9 +78,9 @@
           ['Eligible population', kpi?.population], ['Collection source', kpi?.source], ['Review cadence', kpi?.cadence],
           ...(kpi?.calculation === 'Ratio' ? [['Numerator', kpi.numerator], ['Denominator', kpi.denominator]] : []),
           ['Collection methodology', kpi?.methodology], ['Decision criteria', kpi?.criteria],
-          ['Baseline', kpi?.baseline ? `${kpi.baseline} · Fictional assumption` : 'Unavailable'],
+          ['Baseline', kpi?.baseline ? `${kpi.baseline} · ${reviewExport ? 'Human-supplied assumption' : 'Fictional assumption'}` : 'Unavailable'],
           ...(kpi?.baseline ? [['Baseline provenance', kpi.baselineProvenance]] : []),
-          ['Target', kpi?.target ? `${kpi.target} · ${item.targetStatus} · ${kpi.targetDate}` : 'Unavailable'],
+          ['Target', kpi?.target ? `${kpi.target} · ${reviewExport && item.targetStatus === 'Approved (simulated)' ? 'Draft target - review required' : item.targetStatus} · ${kpi.targetDate}` : 'Unavailable'],
           ['Actual outcome', 'Unavailable'],
         ]),
         rows('Observed experience impact', [
@@ -105,8 +105,8 @@
       const { release, items } = current();
       reportBody.replaceChildren(
         node('header', { class: 'report-cover' },
-          node('p', { class: 'report-label' }, 'Synthetic executive report'),
-          node('h3', {}, `Strategic roadmap v${release.revision}`),
+          node('p', { class: 'report-label' }, reviewExport ? 'Institutional planning draft' : 'Synthetic executive report'),
+          node('h3', {}, `Strategic roadmap ${reviewExport ? 'draft ' : ''}v${release.revision}`),
           node('p', {}, model.context.institution),
           fields([['Evidence period', range(model.evidenceReceipt.current)],
             ['Released initiatives', String(items.length)], ['Release decision', author(release)], ['Release rationale', release.rationale]])),
@@ -163,10 +163,12 @@
     return node('details', { class: 'planning-disclosure strategic-report' },
       node('summary', {}, 'Executive report and export'),
       node('div', { class: 'report-tools' }, versions,
-        button('Download strategic PDF', downloadPdf, { class: 'primary' }),
-        button('Print / save PDF', () => printReport(reportBody), { class: 'outline' }),
-        button('Download roadmap CSV', downloadCsv, { class: 'outline' }), feedback), reportBody);
+        ...(reviewExport ? [button('Review strategic roadmap export', () => reviewExport(Number(versions.value)), { class: 'primary' })] : [
+          button('Download strategic PDF', downloadPdf, { class: 'primary' }),
+          button('Print / save PDF', () => printReport(reportBody), { class: 'outline' }),
+          button('Download roadmap CSV', downloadCsv, { class: 'outline' })]), feedback), reportBody);
   }
 
-  window.STRATEGIC_REPORT = { view };
+  const api = { view, reportFor, csv };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else window.STRATEGIC_REPORT = api;
 })();

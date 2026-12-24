@@ -71,10 +71,10 @@
     };
   }
 
-  function build(data, { currentLabel = 'All Data', comparison = null, journeys = [], journeysV2 = [], journeyRecords = [], coverage = null, generatedAt = new Date() } = {}) {
+  function build(data, { currentLabel = 'All Data', comparison = null, journeys = [], journeysV2 = [], journeyRecords = [], coverage = null, generatedAt = new Date(), institutional = false } = {}) {
     if (!data.summary.total) throw new Error('No feedback in the selected period. Choose a period with records.');
     const byId = new Map([...data.records, ...journeyRecords].map(row => [row.id, row]));
-    const evidence = ids => ids.map(id => byId.get(id)).filter(Boolean).map(row => ({ record: row.id, quote: row.text,
+    const evidence = ids => institutional ? [] : ids.map(id => byId.get(id)).filter(Boolean).map(row => ({ record: row.id, quote: row.text,
       date: row.date, source: row.source, touchpoint: row.touchpoint }));
     const pct = (value, total, digits = 0) => total ? Number((100 * value / total).toFixed(digits)) : null;
     const summary = view => {
@@ -87,17 +87,18 @@
       unclassifiedSignals:view.needsMoreEvidence.count });
     const migration = view => ({ eligible:view.migration.eligible, migrated:view.migration.migrated,
       rate:pct(view.migration.migrated,view.migration.eligible,1),
+      friction:view.migration.friction?.available ? {eligible:view.migration.friction.eligible,migrated:view.migration.friction.migrated,rate:pct(view.migration.friction.migrated,view.migration.friction.eligible,1)} : null,
       origins:view.migration.origins.map(row => ({name:row.name,count:row.eligible})).filter(row => row.count),
       destinations:view.migration.destinations.map(row => ({name:row.name,count:row.migrated})).filter(row => row.count),
-      drivers:view.migration.drivers.map(row => ({name:row.name,count:row.migrated})), reviewed:view.migration.reviewed || [] });
+      drivers:view.migration.drivers.map(row => ({name:row.name,count:row.migrated})), reviewed: institutional ? (view.migration.reviewed || []).map(() => ({})) : view.migration.reviewed || [] });
     const period = range => range ? {startDate:range[0],endDate:range[1]} : null;
     const k = summary(data);
-    k.narrative = `Saved fabricated feedback - no new AI processing. ${k.total.toLocaleString('en-US')} feedback records are represented. ${k.negativePercent}% reflect negative experiences, ${k.highEffortPercent}% involve high effort, and ${k.highPriorityPercent}% are high priority. ${data.summary.established} Established Trends; ${data.summary.emerging} provisional Emerging Experiences. Unclassified signals are disclosed separately.`;
+    k.narrative = `${institutional ? "Approved institutional analysis." : "Saved fabricated feedback - no new AI processing."} ${k.total.toLocaleString('en-US')} feedback records are represented. ${k.negativePercent}% reflect negative experiences, ${k.highEffortPercent}% involve high effort, and ${k.highPriorityPercent}% are high priority. ${data.summary.established} Established Trends; ${data.summary.emerging} provisional Emerging Experiences. Unclassified signals are disclosed separately.`;
     const topTrends = data.topTrends.slice(0,5).map(row => {
       const supporting = row.recordIds.map(id=>byId.get(id));
       return { id:row.id,name:row.name,count:row.count,negativePercent:pct(supporting.filter(r=>r.sentiment==='Negative').length,row.count),
         highEffortCount:supporting.filter(r=>r.effort==='High').length,highPriorityCount:row.highPriorityCount,
-        description:'Established Trend - selected-period synthetic feedback.',evidence:evidence(row.evidenceIds).slice(0,2) };
+        description:institutional ? 'Established Trend - selected-period feedback.' : 'Established Trend - selected-period synthetic feedback.',evidence:evidence(row.evidenceIds).slice(0,2) };
     });
     const movementItems = data.movement.slice(0,8).map(row=>({ name:row.name,
       classification:['Increasing','Stable','Decreasing'].includes(row.label)?row.label.toLowerCase():row.label,
@@ -112,10 +113,10 @@
       stages:row.stages.map(stage=>({name:stage.stageLabel,count:stage.recordIds.length,highEffort:stage.effort.High,highPriority:stage.priority.High})),
       evidence:evidence(row.recordIds).slice(0,1)}));
     const language = data.recurringLanguage.slice(0,6).map(row=>({theme:row.name,experienceType:row.kind,count:row.count,
-      phrases:row.phrases.slice(0,3).map(p=>({text:p.phrase,count:p.count})),evidence:evidence(row.recordIds).slice(0,1)}));
+      phrases:institutional ? [] : row.phrases.slice(0,3).map(p=>({text:p.phrase,count:p.count})),evidence:evidence(row.recordIds).slice(0,1)}));
     const appendix = [...new Map([...topTrends,...movementItems,...emerging,...journeyItems,...language]
       .flatMap(row=>row.evidence).map(row=>[row.record,row])).values()];
-    return {metadata:{generatedAt:new Date(generatedAt).toISOString(),total:k.total,
+    return {institutional,metadata:{generatedAt:new Date(generatedAt).toISOString(),total:k.total,
       period:{...period(data.scope.current || [data.meta.startDate,data.meta.endDate]),dated:data.records.filter(row=>row.date).length,undated:data.records.filter(row=>!row.date).length},
       periodSelection:{currentLabel,currentRange:period(data.scope.current),comparisonRange:period(data.scope.comparison),
         coverage:coverage || {datedRecordCount:data.records.length,totalRecordCount:data.records.length,undatedRecordCount:0}},
@@ -126,9 +127,9 @@
       topTrends,trendMovement:{periods:data.comparisonAvailable?{current:period(data.scope.current),comparison:period(data.scope.comparison)}:null,items:movementItems},
       classificationTotals:classification(data),emergingExperiences:{status:'ready',items:emerging},digitalAssisted:migration(data),
       journeys:journeyItems,journeysV2:journeysV2.map(journeySection),recurringLanguage:language,evidence:appendix,
-      methodology:(journeysV2.length ? 'Synthetic demo. Feedback content is precomputed and synthetic; no institution data or live analysis is included. '
+      methodology:(institutional ? 'Approved institutional report. Raw feedback quotations and recurring phrases are excluded from delivery. ' : journeysV2.length ? 'Synthetic demo. Feedback content is precomputed and synthetic; no institution data or live analysis is included. '
         : 'Synthetic demo. All content is precomputed synthetic feedback; no institution data or live analysis is included. ')
-        + 'Metrics, rankings, classifications and evidence are the shared selected-period validated projections. Emerging Experiences remain provisional. Unclassified signal counts describe signal dispositions. Digital eligibility uses historical digital-touchpoint rule; friction-specific eligibility awaits review. Date comparisons are descriptive. '
+        + 'Metrics, rankings, classifications and evidence are the shared selected-period validated projections. Emerging Experiences remain provisional. Unclassified signal counts describe signal dispositions. Digital eligibility includes the historical digital-touchpoint rule and a separately disclosed friction-qualified measure where available. Date comparisons are descriptive. '
         + (journeysV2.length ? 'Generated linked journeys use explicitly authored metadata connected to existing analyzed feedback records. Linked cohorts never change feedback totals. Main-analysis metrics describe feedback records. Journey metrics describe eligible synthetic journeys or recorded interactions. Any financial scenarios use user-entered assumptions. '
           : 'Journey stage observations use saved analysis records; linked episode and outcome measures are unavailable. ')
         + 'Reports are generated locally without API requests.' + (journeysV2.length ? '' : ' Metrics describe feedback records, not all members or interactions.')};

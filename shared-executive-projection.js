@@ -51,6 +51,11 @@
                 percentageChange:change,label,currentPrevalence:currentCount/records.length,comparisonPrevalence:comparisonCount/prior.length };
         }).filter(e => e.currentCount || e.comparisonCount) : [];
         const eligible = records.filter(r=>r.digitalSignal), migrated=eligible.filter(r=>r.explicitAssistance);
+        const frictionAvailable = snapshot.records.every(row => typeof row.digitalFrictionSignal === 'boolean');
+        const frictionEligible = frictionAvailable ? eligible.filter(row => row.digitalFrictionSignal) : [];
+        const frictionMigrated = frictionEligible.filter(row => row.explicitAssistance);
+        const friction = { available: frictionAvailable, eligible: frictionEligible.length, migrated: frictionMigrated.length,
+            eligibleRecordIds: ids(frictionEligible), migratedRecordIds: ids(frictionMigrated) };
         const origins=distinct(eligible.flatMap(r=>r.origins)).map(name=>{
             const eligibleRecordIds=ids(eligible.filter(r=>r.origins.includes(name)));
             const migratedRecordIds=ids(migrated.filter(r=>r.migrations.some(m=>m.origin===name)));
@@ -77,7 +82,7 @@
             periodTotals:{current:records.length,comparison:prior.length},
             summary:{total:records.length,sentiment:countBy('sentiment',['Positive','Neutral','Negative']),effort:countBy('effort',['Low','Medium','High']),
                 priority:countBy('priority',['Low','Medium','High']),eligibleDigital:eligible.length,migrated:migrated.length,established:established.length,emerging:emerging.length},
-            migration:{eligible:eligible.length,migrated:migrated.length,origins,destinations,drivers,reviewed:(snapshot.migrationReview || []).filter(item=>selected.has(item.recordId))},
+            migration:{eligible:eligible.length,migrated:migrated.length,origins,destinations,drivers,friction,reviewed:(snapshot.migrationReview || []).filter(item=>selected.has(item.recordId))},
             recurringLanguage:experiences.filter(e=>e.phrases.length),journeys,
             needsMoreEvidence:{available:true,count:unclassified.length,recordIds:distinct(unclassified.map(s=>s.recordId))},
             visuals:{sentiment:{title:'Sentiment Mix',rows:['Positive','Neutral','Negative'].map(label=>({label,count:records.filter(r=>r.sentiment===label).length,recordIds:ids(records.filter(r=>r.sentiment===label))}))},
