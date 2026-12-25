@@ -313,6 +313,10 @@
       }
     } else if (publicDemo) {
       body.dataset.publicDemo = '';
+      const homeLink = body.querySelector('.brand-home');
+      homeLink.href = './';
+      homeLink.removeAttribute('data-workspace');
+      homeLink.title = 'Back to homepage';
       body.querySelector('.header-note').textContent = 'Public demo · Synthetic feedback data';
       body.querySelector('.launch-disclosure').textContent = '5,000 synthetic feedback records · January–December 2026';
       body.querySelector('.launch-guide-steps li:nth-child(2) p').textContent = 'Open Strategic Intelligence to review evidence-backed opportunities, then use Interactive Planning to develop and release a fictional roadmap.';
