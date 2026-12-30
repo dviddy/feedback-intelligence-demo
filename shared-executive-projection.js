@@ -18,6 +18,57 @@
     }
     const ids = rows => rows.map(row => row.id);
     const distinct = values => [...new Set(values)];
+    // Decision charts use only saved, selected-period record classifications.
+    // Channel cells may overlap because a record can have several validated touchpoints.
+    function decisionVisuals(records, prior, movement) {
+        const categories = new Map(), channels = new Map(), intersections = new Map(), routes = new Map();
+        const bucket = (map,key,make) => {
+            if(!map.has(key))map.set(key,make());
+            return map.get(key);
+        };
+        const make = name => ({name,recordIds:[],negativeIds:[],positiveIds:[]});
+        const collect = (bin,row) => {
+            bin.recordIds.push(row.id);
+            if(row.sentiment==='Negative')bin.negativeIds.push(row.id);
+            if(row.sentiment==='Positive')bin.positiveIds.push(row.id);
+        };
+        const migratedIds=[], pairedIds=[];
+        for(const row of records){
+            const category = row.category || 'Unavailable';
+            collect(bucket(categories,category,()=>make(category)),row);
+            const touchpoints = distinct((row.touchpoints || []).filter(Boolean));
+            for(const channel of touchpoints.length?touchpoints:['Unavailable']){
+                collect(bucket(channels,channel,()=>make(channel)),row);
+                const cells=bucket(intersections,category,()=>new Map());
+                collect(bucket(cells,channel,()=>make(channel)),row);
+            }
+            if(!row.digitalSignal || !row.explicitAssistance)continue;
+            migratedIds.push(row.id);
+            const pairs=new Set();
+            for(const pair of row.migrations || []){
+                if(!pair.origin || !pair.destination)continue;
+                const key=JSON.stringify([pair.origin,pair.destination]);
+                if(pairs.has(key))continue;
+                pairs.add(key);
+                bucket(routes,key,()=>({origin:pair.origin,destination:pair.destination,recordIds:[]})).recordIds.push(row.id);
+            }
+            if(pairs.size)pairedIds.push(row.id);
+        }
+        const volume = (a,b)=>b.recordIds.length-a.recordIds.length||a.name.localeCompare(b.name);
+        const rows=[...categories.values()].sort(volume), columns=[...channels.values()].sort((a,b)=>(a.name==='Unavailable')-(b.name==='Unavailable')||volume(a,b));
+        const categoryRanking=field=>rows.filter(row=>row[field].length).slice().sort((a,b)=>
+            b[field].length-a[field].length||a.name.localeCompare(b.name));
+        const channelMatrix={columns,rows:rows.map(row=>({name:row.name,recordIds:row.recordIds,
+            cells:columns.map(channel=>intersections.get(row.name)?.get(channel.name)||make(channel.name))})),
+            unknownIds:channels.get('Unavailable')?.recordIds||[]};
+        const normalized=movement.map(row=>({...row,
+            shareChange:(row.currentCount/records.length-row.comparisonCount/prior.length)*100
+        })).sort((a,b)=>Math.abs(b.shareChange)-Math.abs(a.shareChange)||a.name.localeCompare(b.name));
+        return {negativeDrivers:categoryRanking('negativeIds'),positiveDrivers:categoryRanking('positiveIds'),
+            channelMatrix,normalizedMovement:normalized,currentIds:ids(records),priorIds:ids(prior),
+            routes:[...routes.values()].sort((a,b)=>b.recordIds.length-a.recordIds.length||
+                a.origin.localeCompare(b.origin)||a.destination.localeCompare(b.destination)),migratedIds,pairedIds};
+    }
     function project(snapshot, _language, scope = { current: null, comparison: null }) {
         validateScope(scope);
         const records = time.selectPeriod(snapshot.records, range(scope.current)).records;
@@ -78,7 +129,7 @@
             return {...j,stages,supportingRecordCount:distinct(stages.flatMap(s=>s.recordIds)).length};
         }).filter(j=>j.supportingRecordCount);
         const unclassified=snapshot.unclassified.filter(s=>selected.has(s.recordId));
-        return {meta:snapshot.meta,classificationReview:snapshot.synthetic===true?snapshot.classificationReview:undefined,records,scope,establishedPresence,established,topTrends:established,emerging,movement,comparisonAvailable,
+        return {decisionVisuals:decisionVisuals(records,prior,movement),meta:snapshot.meta,classificationReview:snapshot.synthetic===true?snapshot.classificationReview:undefined,records,scope,establishedPresence,established,topTrends:established,emerging,movement,comparisonAvailable,
             periodTotals:{current:records.length,comparison:prior.length},
             summary:{total:records.length,sentiment:countBy('sentiment',['Positive','Neutral','Negative']),effort:countBy('effort',['Low','Medium','High']),
                 priority:countBy('priority',['Low','Medium','High']),eligibleDigital:eligible.length,migrated:migrated.length,established:established.length,emerging:emerging.length},
@@ -113,6 +164,6 @@
         }
         return {buckets,undated:bounds.undatedRecordCount,earlier:visible-first};
     }
-    const api={project,validateScope,previous,monthlyTrend,trendDimensions};
+    const api={project,validateScope,previous,monthlyTrend,trendDimensions,decisionVisuals};
     if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.SharedExecutiveProjection=api;
 })(globalThis);

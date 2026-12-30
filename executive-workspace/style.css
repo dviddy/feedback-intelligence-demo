@@ -2930,3 +2930,51 @@ details[open] > .journey-v2-impact-summary .journey-v2-impact-chevron { transfor
 .executive-monthly-label,.executive-monthly-n{font-size:.7rem;white-space:nowrap}
 .executive-monthly-n{color:#566873}
 @media(max-width:640px){.executive-monthly{padding:.8rem}.executive-monthly-chart{gap:.15rem}}
+
+/* Executive decision charts — retain the existing visual workspace and evidence panel. */
+#visualCanvas .decision-section{margin:24px 0;padding:20px;border:1px solid #d7e0e5;border-radius:5px;background:#fff;min-width:0}
+#visualCanvas .decision-section>h3{font-size:20px;color:var(--navy);line-height:1.3;margin:0 0 8px}
+#visualCanvas .decision-section>.chart-note{margin:6px 0 14px;line-height:1.5}
+.decision-drivers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.decision-driver-panel{padding:14px;min-width:0;border:1px solid #e0e5e8;border-top:3px solid #a34b50;background:#fcfaf9;border-radius:4px}
+.decision-driver-panel[data-tone="positive"]{border-top-color:#39745c;background:#f6faf7}
+.decision-driver-panel h4{font-size:15px;margin:0 0 10px;color:var(--navy)}
+#visualCanvas .decision-driver-panel .chart-row{padding:10px 4px;min-height:62px}
+#visualCanvas .decision-driver-panel .chart-label{display:flex;flex-direction:row;align-items:baseline;gap:8px}
+#visualCanvas .decision-driver-panel .chart-label>span:last-child{text-align:right;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#visualCanvas .decision-driver-panel .chart-label>span:first-child{overflow-wrap:anywhere}
+#visualCanvas .decision-driver-panel .chart-fill.negative{background:#a34b50}
+#visualCanvas .decision-driver-panel .chart-fill.positive{background:#39745c}
+#visualCanvas .decision-driver-panel .chart-track{height:9px}
+.decision-matrix-scroll{max-width:100%;overflow-x:auto;border:1px solid #dce4e9;border-radius:4px;scrollbar-color:#9cabb6 #edf1f3}
+.decision-matrix{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}
+.decision-matrix caption{padding:8px;text-align:left;font-weight:650;color:var(--navy);background:#f3f6f8}
+.decision-matrix th,.decision-matrix td{padding:5px;border-bottom:1px solid #e5eaed;border-right:1px solid #e5eaed}
+.decision-matrix thead th{width:108px;min-width:108px;max-width:108px;white-space:normal;overflow-wrap:anywhere;vertical-align:bottom;font-weight:650;color:var(--navy);background:#f3f6f8}
+.decision-matrix tr>th:first-child{position:sticky;left:0;z-index:1;width:146px;min-width:146px;max-width:146px;white-space:normal;text-align:left;overflow-wrap:anywhere;background:#f3f6f8;box-shadow:2px 0 0 #dae2e7}
+.decision-cell{display:grid;gap:2px;place-content:center;width:100%;min-height:50px;background:#f5f6f6;color:#293f4c;border:1px solid transparent;border-radius:3px;padding:3px;cursor:pointer}
+.decision-cell strong{font-size:15px;line-height:1.1}.decision-cell span{font-size:11px}
+.decision-cell[data-intensity="0"]{background:#f6f3f1}
+.decision-cell[data-intensity="1"]{background:#f1ded8}
+.decision-cell[data-intensity="2"]{background:#e5bbb1}
+.decision-cell[data-intensity="3"]{background:#cb897e;color:#28201f}
+.decision-cell[data-intensity="4"]{background:#973f45;color:white}
+.decision-cell[data-intensity="small"]{background:white;border:1px dashed #a6b3bc}
+.decision-cell-empty{color:#687b85;display:block}
+.decision-cell:hover,.decision-cell:focus-visible,.decision-matrix-scroll:focus-visible{outline:2px solid #1a567e;outline-offset:-2px}
+#visualCanvas .decision-paired-bars>span{grid-template-columns:62px minmax(0,1fr) 68px}
+#visualCanvas .decision-paired-bars>span>span:last-child{text-align:right;white-space:nowrap}
+#visualCanvas .decision-route-list .chart-row{padding:10px 6px;min-height:62px}
+#visualCanvas .decision-route-list .chart-label{gap:12px;align-items:baseline}
+#visualCanvas .decision-route-list .chart-label>span:first-child{overflow-wrap:anywhere}
+#visualCanvas .decision-route-list .chart-label>span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+#visualCanvas .decision-route-list .chart-track{height:10px}
+#visualCanvas .decision-route-list .chart-fill{background:#467d8b}
+@media(max-width:750px){
+  #visualCanvas .decision-section{padding:14px;margin:18px 0}
+  .decision-drivers{grid-template-columns:1fr;gap:12px}
+  .decision-driver-panel{padding:12px}
+  .decision-matrix tr>th:first-child{width:108px;min-width:108px;max-width:108px}
+  .decision-matrix thead th{width:95px;min-width:95px;max-width:95px}
+  #visualCanvas .decision-route-list .chart-label{flex-wrap:wrap;gap:4px}
+}
