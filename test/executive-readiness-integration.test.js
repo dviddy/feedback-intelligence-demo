@@ -39,7 +39,7 @@ test('annual fixture: 48 month/measure memberships and all 5000 denominator IDs 
   assert.equal(snapshot.records.length,5000);assert.equal(new Set(snapshot.records.map(r=>r.id)).size,5000);
   const {data,series}=reconcile(scopes[0]);assert.equal(series.buckets.length,12);
   assert.deepEqual([data.summary.sentiment.Negative,data.summary.effort.High,data.summary.priority.High,data.summary.sentiment.Positive],[2636,881,1258,1643]);
-  assert.equal(data.needsMoreEvidence.count,5768);assert.equal(data.needsMoreEvidence.recordIds.length,4311);
+  assert.equal(data.needsMoreEvidence.count,5769);assert.equal(data.needsMoreEvidence.recordIds.length,4312);
 });
 test('90-day dashboard reconciles against original current and comparison populations',()=>{
   const {data,series}=reconcile(scopes[1]);assert.equal(series.buckets.length,3);

@@ -14,5 +14,6 @@
         impact.evidence=impact.evidence.map(index=>links[index]);
         impact.denominatorEvidence=impact.denominatorEvidence.map(index=>links[index]);
     }
-    mountExecutiveWorkspace(document.getElementById('host'),snapshot,{strategic:data.strategic,publicDemo:true});
+    const strategic=PublicAnnualClassificationReview.reconcileStrategic(snapshot,data.strategic);
+    mountExecutiveWorkspace(document.getElementById('host'),snapshot,{strategic,publicDemo:true});
 })();

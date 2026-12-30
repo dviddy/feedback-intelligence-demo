@@ -32,9 +32,9 @@ function checkMemberships(s){
     for(const p of e.phrases)for(const id of p.recordIds)assert.ok(e.recordIds.includes(id));
   }
   for(const u of s.unclassified)assert.ok(by.has(u.recordId));
-  assert.equal(s.experiences.reduce((n,e)=>n+e.recordIds.length,0),733);
+  assert.equal(s.experiences.reduce((n,e)=>n+e.recordIds.length,0),s.classificationReview?732:733);
 }
-test('all 5,000 record attributes and 733 theme memberships reconcile before and after review',()=>{
+test('all 5,000 record attributes and theme memberships reconcile before and after review',()=>{
   checkMemberships(baseline);checkMemberships(corrected);
   const bytes=Buffer.from(fixtureSource);
   assert.equal(crypto.createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),'5f4bca41ef2d6d448a3f199c0d015e1f262dd718');
@@ -44,6 +44,8 @@ test('exactly the 36 individually reviewed non-fee branch comments move to Emplo
   for(const r of corrected.records){
     const original=lookup.get(r.id);
     if(moved.has(r.id))assert.deepEqual(r,{...original,trend:'Employee Interaction',trends:['Employee Interaction']});
+    else if(r.id==='JH-SYN-1468')assert.deepEqual(r,{...original,trends:[],trend:null});
+    else if(r.id==='JH-SYN-0971')assert.deepEqual(r,{...original,trends:['Missing Notification'],trend:'Missing Notification'});
     else assert.strictEqual(r,original);
   }
   const f=corrected.experiences.find(e=>e.name==='Fee Explanation');
@@ -52,16 +54,20 @@ test('exactly the 36 individually reviewed non-fee branch comments move to Emplo
   assert.ok(f.recordIds.every(id=>/\bfee\b/i.test(lookup.get(id).text)));
   assert.ok(review.recordIds.every(id=>e.recordIds.includes(id)&&!f.recordIds.includes(id)));
   assert.equal(baseline.experiences.find(e=>e.name==='Fee Explanation').recordIds.length,71);
-  assert.equal(corrected.classificationReview.correctedRecords,36);
+  assert.equal(corrected.classificationReview.correctedRecords,38);
 });
 test('original raw data, source digest, strategic receipt and linked journey evidence are preserved',()=>{
-  for(const key of ['sourceDigest','unclassified','journeys','linkedJourneys','migrationReview'])assert.strictEqual(corrected[key],baseline[key]);
+  for(const key of ['sourceDigest','journeys','linkedJourneys','migrationReview'])assert.strictEqual(corrected[key],baseline[key]);
   const moved=new Set(review.recordIds);
   assert.equal(baseline.linkedJourneys.interactions.filter(i=>review.recordIds.some(id=>JSON.stringify(i).includes(id))).length,0);
   assert.equal(fixture.strategic.evidenceReceipt.binding,corrected.sourceDigest);
   for(const o of fixture.strategic.opportunities)for(const i of o.observedImpact.evidence)assert.ok(!moved.has(fixture.links[i][0]));
   assert.deepEqual(project(corrected,null).summary,project(baseline,null).summary);
-  assert.deepEqual(project(corrected,null).topTrends.slice(0,3),project(baseline,null).topTrends.slice(0,3));
+  assert.deepEqual(corrected.unclassified.slice(0,-1),baseline.unclassified);
+  assert.deepEqual(corrected.unclassified.at(-1),{signalId:'r1469-s1',recordId:'JH-SYN-1468',state:'unclassified',reason:'ambiguous_mechanism'});
+  assert.equal(corrected.experiences.find(e=>e.id==='tr_010').recordIds.length,91);
+  assert.equal(corrected.experiences.find(e=>e.id==='tr_032').recordIds.length,16);
+  assert.equal(corrected.experiences.find(e=>e.id==='tr_033').recordIds.length,0);
 });
 test('version and baseline guards reject other datasets, altered evidence and repeat application',()=>{
   assert.throws(()=>review.apply({...baseline,synthetic:false}),/does not match/);
@@ -77,7 +83,7 @@ test('actual public startup mounts corrected snapshot and unchanged original evi
   vm.createContext(context);
   vm.runInContext(read('data/annual-classification-review.js'),context);
   vm.runInContext(read('public-demo.js'),context);
-  assert.equal(mounted.s.classificationReview.correctedRecords,36);
+  assert.equal(mounted.s.classificationReview.correctedRecords,38);
   assert.equal(mounted.options.publicDemo,true);
   assert.equal(mounted.s.records.find(r=>r.id==='JH-SYN-2671').trend,'Employee Interaction');
   for(const o of mounted.options.strategic.opportunities)for(const evidence of [...o.observedImpact.evidence,...o.observedImpact.denominatorEvidence]){
@@ -90,6 +96,6 @@ test('actual public startup mounts corrected snapshot and unchanged original evi
 test('executive report distinguishes reviewed synthetic assignments from source comments',()=>{
   const data=project({...corrected,meta:{startDate:'2026-01-01',endDate:'2026-12-31'}},null);
   const model=report.build(data);
-  assert.match(model.executiveSummary.narrative,/36 branch-service theme assignments were corrected/);
-  assert.doesNotMatch(report.build(data,{institutional:true}).executiveSummary.narrative,/36 branch-service/);
+  assert.match(model.executiveSummary.narrative,/38 synthetic comments were reviewed and corrected/);
+  assert.doesNotMatch(report.build(data,{institutional:true}).executiveSummary.narrative,/38 synthetic comments/);
 });

@@ -31,7 +31,7 @@ function release(s,items=s.snapshot().available){
   const snap=s.snapshot();return s.release({contextRevision:snap.contexts.length,releaseRevision:snap.releases.length,available:snap.available,items,reviewed:true,...auth(domain.leadership)});
 }
 test('whole-dataset strategic receipt reconciles actual reviewed 5000-record fixture and stays unapproved by default',()=>{
-  assert.deepEqual(Array.from(model.cases,c=>[c.impactCounts.numerator,c.impactCounts.denominator]),[[92,5000],[20,5000],[222,1868]]);
+  assert.deepEqual(Array.from(model.cases,c=>[c.impactCounts.numerator,c.impactCounts.denominator]),[[91,5000],[20,5000],[222,1868]]);
   assert.equal(model.evidenceReceipt.current.join('/'),'2026-01-01/2026-12-31');assert.equal(model.evidenceReceipt.comparison,null);
   assert.ok(model.cases.every(c=>c.decision.disposition==='pending'));
   const s=domain.create(model);assert.deepEqual(s.snapshot().available,[]);assert.deepEqual(s.snapshot().releases,[]);

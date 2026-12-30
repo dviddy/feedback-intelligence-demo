@@ -22,6 +22,8 @@
         else requireThat(Number.isSafeInteger(receipt.reviewRevision) && Number.isSafeInteger(receipt.authenticationEpoch),
             'Invalid authenticated evidence receipt.');
         const lookup = new Map(snapshot.records.map(row => [row.id, row]));
+        if(publicSynthetic) requireThat(receipt.classificationRevision===snapshot.classificationReview?.version,
+            'Public strategic evidence must match the reviewed analytical classification revision.');
         requireThat(lookup.size === snapshot.records.length, 'Duplicate analytical source identity.');
         const dates = snapshot.records.map(row => row.feedbackDate).filter(Boolean).sort();
         function verifyLinks(links) {
@@ -50,6 +52,12 @@
             const eligible = new Set(denominator.map(row => row.recordId));
             requireThat(observations.length === impact.numerator && denominator.length === impact.denominator &&
                 observations.every(row => eligible.has(row.recordId)), 'Opportunity population does not reconcile.');
+            if(publicSynthetic&&['established_trend','emerging_trend'].includes(opportunity.source.kind)){
+                const members=snapshot.experiences.find(e=>e.id===opportunity.source.key)?.recordIds;
+                const observed=new Set(observations.map(row=>row.recordId));
+                requireThat(members&&members.length===observed.size&&members.every(id=>observed.has(id)),
+                    'Strategic theme evidence must match the reviewed analytical membership.');
+            }
             const population = impact.denominatorKind === 'eligible_digital_friction' ?
                 'historically eligible digital-touchpoint feedback records' : 'analyzed feedback records';
             const share = impact.denominator ? (100 * impact.numerator / impact.denominator).toFixed(2) + '%' : 'Unavailable';
@@ -71,7 +79,7 @@
         requireThat(new Set(cases.map(item => item.id)).size === cases.length, 'Duplicate opportunity identity.');
         return freeze({ context: { institution: snapshot.synthetic ? 'Fabricated feedback engagement' : 'Approved institutional engagement', priorities: 'Awaiting human input',
                 constraints: 'Awaiting human input', provenance: snapshot.synthetic ? 'Previously validated fabricated analytical evidence' : 'Reconciled institutional feedback evidence' },
-            evidenceReceipt: { id: (publicSynthetic ? [receipt.datasetId, snapshot.sourceDigest] : [snapshot.sourceDigest, receipt.datasetId, receipt.binding, receipt.reviewRevision, receipt.authenticationEpoch]).join(' / '), current: dates.length ? [dates[0], dates.at(-1)] : null,
+            evidenceReceipt: { id: (publicSynthetic ? [receipt.datasetId, snapshot.sourceDigest, ...(receipt.classificationRevision?[receipt.classificationRevision]:[])] : [snapshot.sourceDigest, receipt.datasetId, receipt.binding, receipt.reviewRevision, receipt.authenticationEpoch]).join(' / '), current: dates.length ? [dates[0], dates.at(-1)] : null,
                 comparison: null, registryVersions: receipt.registryVersions },
             cases, limitations: ['Observations describe feedback records, not linked people, episodes or verified causality.',
                 'Strategic opportunities use the reconciled historical digital-touchpoint population. The friction-specific measure is reported separately. No default institutional priorities, costs, or approval assumptions.'],

@@ -100,7 +100,7 @@
     const period = range => range ? {startDate:range[0],endDate:range[1]} : null;
     const k = summary(data);
     k.narrative = `${institutional ? "Approved institutional analysis." : "Saved fabricated feedback - no new AI processing."} ${k.total.toLocaleString('en-US')} feedback records are represented. ${k.negativePercent}% reflect negative experiences, ${k.highEffortPercent}% involve high effort, and ${k.highPriorityPercent}% are high priority. ${data.summary.established} Established Trends; ${data.summary.emerging} provisional Emerging Experiences. Unclassified signals are disclosed separately.`;
-    if (!institutional && data.classificationReview) k.narrative += ' Across the full synthetic dataset, 36 branch-service theme assignments were corrected after evidence review; original feedback is unchanged.';
+    if (!institutional && data.classificationReview) k.narrative += ' '+data.classificationReview.description;
     const topTrends = data.topTrends.slice(0,5).map(row => {
       const supporting = row.recordIds.map(id=>byId.get(id));
       return { id:row.id,name:row.name,count:row.count,negativePercent:pct(supporting.filter(r=>r.sentiment==='Negative').length,row.count),

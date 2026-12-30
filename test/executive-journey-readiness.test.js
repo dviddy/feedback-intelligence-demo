@@ -21,7 +21,7 @@ test('friction candidates are unique, scoped negative or high-effort records, no
     for(let i=1;i<data.journeyFriction.length;i++)assert.ok(data.journeyFriction[i-1].frictionCount>=data.journeyFriction[i].frictionCount);
   }
   const data=projection.project(snapshot,null,full);
-  assert.deepEqual(data.journeyFriction.slice(0,3).map(r=>r.name),['Transfer Failure','Card Decline','Login Failure']);
+  assert.deepEqual(data.journeyFriction.slice(0,3).map(r=>r.name),['Card Decline','Login Failure','Transfer Failure']);
   const employee=data.journeyFriction.find(r=>r.name==='Employee Interaction');
   assert.equal(employee.count,72);assert.equal(employee.frictionCount,16);assert.ok(!data.journeyFriction.slice(0,5).includes(employee));
   const synthetic=projection.journeyFriction([{id:'a',sentiment:'Positive',effort:'Low',priority:'High'},{id:'b',sentiment:'Negative',effort:'High',priority:'High'}],[{id:'a',name:'Positive only',recordIds:['a']},{id:'b',name:'Mixed',recordIds:['a','b','b']}]);
