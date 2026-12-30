@@ -1,0 +1,32 @@
+# Executive Readiness & Decision Intelligence — ER.1 checkpoint
+
+Owner approved staged executive readiness enhancements on 2026-12-29. Public demo inspected live with synthetic 5,000-record annual dataset. This branch is a checkpoint, not an accepted production release.
+
+## Scope of this checkpoint
+- Monthly trend bars per sentiment, high effort, high priority and positive sentiment, with exact selected-month numerator and denominator evidence groups. No dated records (including empty months) are not rates; up to 12 months; older and undated coverage disclosed.
+- All Data remains default to preserve the journey-map scope. A recent 90-day comparison shortcut changes the global analytical selection explicitly and warns journey availability may change.
+- Executive headline focuses on observed evidence and summarizes material direction changes when comparison is available.
+- Redundant summary metrics removed, with KPI evidence access preserved; distinct unclassified record count separated from signal count.
+- No fixture, security, journey engine, report, or strategic scope changes.
+
+## Initial audit
+- Observed browser on 2026-12-29: 5,000 synthetic records, 5,768 unclassified signals across 4,311 distinct records. A positive branch account-options comment appeared under Fee Explanation; trace source membership and audit classification before any policy change. One observed discrepancy is not proof of a systemic error.
+- Current 90 days plus previous equal-length period displayed 1,310 versus 1,253 comments. Top three journey maps unavailable in narrower period; all three generated with All Data. Preserve linkage rules; scope broadening must be explicit.
+- Online transfer 100% issue resolution was 2 of 2 known outcomes, with four unrecorded outcomes. Show coverage prominently.
+- Strategic Intelligence was fixed to full year while analytical date filter was 90 days; clearly distinguish scopes. Illustrative completed roadmap must remain isolated from actual approvals.
+- Remotely visible analyzer main and pilot-hosted trees do not contain the current shared executive workspace paths. Do not overwrite older analyzer UI or deploy until the owner’s actual local analyzer baseline is reconciled. Use identical shared files after confirming the correct baseline.
+- No PDF review performed.
+
+## Validation
+- Syntax checks for shared projection and workspace JS passed.
+- Six focused Node tests for calendar buckets, exact evidence membership, partial date range, empty months, undated records, cap and invalid range passed.
+- Full annual integration, visual desktop/mobile checks, report regression, and private replay parity not run in this checkpoint. Do not merge until these pass.
+
+## Subsequent stages
+1. Audit classification/coverage against source evidence and existing adjudicated tests, with no unsupported reclassification.
+2. Review monthly UI visually, test clicks/denominators, compare/reset, missing dates and narrow-period journeys; validate protected hashes.
+3. Ranked experience drivers, channel/experience heatmap, normalized movement, linked digital-to-assisted flow, positive themes.
+4. Journey outcome coverage, explicit date broadening, service and financial scenario presentation.
+5. Strategic walkthrough roadmap and scope reconciliation, human-assessed prioritization; preserve actual approval states.
+6. Executive brief and comprehensive report; preserve approved export controls and no fabricated CSAT/CES.
+7. Full public/private parity, data handling and production release validation. No paid services.

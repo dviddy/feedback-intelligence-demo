@@ -2910,3 +2910,23 @@ details[open] > .journey-v2-impact-summary .journey-v2-impact-chevron { transfor
 .executive-workspace-body[data-public-demo] .start-experience {
     background-image: linear-gradient(180deg,rgba(5,18,34,.42),rgba(5,18,34,.32) 48%,rgba(5,18,34,.86)),url('../assets/mountain-sunrise-hero.jpg');
 }
+
+/* Executive readiness: monthly evidence chart */
+.executive-monthly{margin:1.75rem 0;padding:1.25rem;border:1px solid #d9e0e4;border-top:3px solid #58778a;border-radius:5px;background:#fff}
+.executive-monthly h2{margin:0 0 .45rem;font-size:1.2rem;color:#102b3e}
+.executive-monthly-controls{display:flex;flex-wrap:wrap;gap:.45rem;margin:.9rem 0 1.2rem}
+.executive-monthly-controls button{background:#f4f7f9;border:1px solid #bdcbd3;padding:.45rem .75rem;border-radius:4px;font-weight:600;color:#19384a;cursor:pointer}
+.executive-monthly-controls button[aria-pressed="true"]{background:#19384a;color:#fff;border-color:#19384a}
+.executive-monthly-scroll{overflow-x:auto}
+.executive-monthly-chart{display:flex;gap:.35rem;min-width:min-content;align-items:stretch}
+.executive-monthly-point{display:flex;flex:1 0 60px;flex-direction:column;align-items:center;gap:.3rem;min-width:60px;border:1px solid transparent;padding:.25rem .15rem;background:transparent;cursor:pointer;color:#233e4d}
+.executive-monthly-point:not(:disabled):hover,.executive-monthly-point:focus-visible{background:#f1f5f7;border-color:#58778a}
+.executive-monthly-point:disabled{cursor:default;opacity:.65}
+.executive-monthly-track{width:70%;height:115px;display:flex;align-items:flex-end;border-bottom:1px solid #617885;background:linear-gradient(to bottom,#e9eef1 1px,transparent 1px) 0 0/100% 25%}
+.executive-monthly-bar{width:100%;background:#a34b50;border-radius:3px 3px 0 0}
+.executive-monthly-chart[data-metric="sentiment-Positive"] .executive-monthly-bar{background:#39745c}
+.executive-monthly-chart[data-metric="priority-High"] .executive-monthly-bar{background:#52798c}
+.executive-monthly-value{font-weight:700;font-size:.8rem;font-variant-numeric:tabular-nums}
+.executive-monthly-label,.executive-monthly-n{font-size:.7rem;white-space:nowrap}
+.executive-monthly-n{color:#566873}
+@media(max-width:640px){.executive-monthly{padding:.8rem}.executive-monthly-chart{gap:.15rem}}

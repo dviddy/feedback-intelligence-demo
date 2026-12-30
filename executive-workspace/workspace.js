@@ -102,6 +102,7 @@
       </section>
       <div id="executiveKpis" class="executive-kpis"></div>
       <p class="executive-qualifier">Share of analyzed feedback · pp = percentage points</p>
+       <section id="monthlyTrend" class="executive-monthly" aria-labelledby="monthlyTrendHeading"></section>
       <section class="executive-support" aria-labelledby="executiveSupportHeading">
         <h2 id="executiveSupportHeading">Experience Snapshot</h2>
         <p>Counts describe feedback, not all members.</p>
@@ -520,7 +521,7 @@ function renderExecutivePerspective(available, movements) {
   }
   const sentences = [];
   if (!available) {
-    sentences.push('A period comparison is unavailable, so the shares below describe the selected feedback only.');
+    sentences.push(`Negative sentiment appears in ${percent(records.filter(row => row.sentiment === 'Negative').length, records.length, 1)} of analyzed feedback.`);
   } else if (!movements.length) {
     sentences.push('All four feedback shares remained stable at displayed precision.');
   } else {
@@ -529,6 +530,8 @@ function renderExecutivePerspective(available, movements) {
     const direction = row => row.label === 'High effort' && row.delta > 0 ?
       'High effort increased compared with the previous period' : `${row.label} share ${row.delta > 0 ? 'rose' : 'fell'}`;
     sentences.push(`${direction(lead)}.`);
+     const other = movements.filter(row => row !== lead).map(row => direction(row));
+     if (other.length) sentences.push(`Also observed: ${other.join('; ')}.`);
 
   }
   const trend = data.topTrends[0];
@@ -541,18 +544,53 @@ function renderExecutivePerspective(available, movements) {
   }
   narrative.textContent = sentences[0];
   supporting.textContent = sentences.slice(1).join(' ');
+   if (!available) add(evidence, el('p', 'No comparison is selected or available; the headline describes selected feedback only.', 'row-meta'));
+   if (!scope.current && latestWindow(90)) {
+     const recent=latestWindow(90), previous=presentation.previous(recent);
+     if(root.TimeIntelligence.selectPeriod(fixture.records,{startDate:previous[0],endDate:previous[1]}).records.length){
+       const compare=el('button','Compare latest 90 days','evidence-action');compare.type='button';
+       compare.addEventListener('click',()=>{document.getElementById('periodPreset').value='90';document.getElementById('compareEnabled').checked=true;document.getElementById('comparisonPreset').value='previous';configureDates();scope={current:recent,comparison:previous};refreshPeriod();document.getElementById('summaryHeading').focus();});
+       add(evidence,compare,el('p','Changes the reporting period across analytics, including journey evidence availability.','row-meta'));
+     }
+   }
+}
+let monthlyMetric = 0;
+function renderMonthlyTrend() {
+  const target=document.getElementById('monthlyTrend');target.replaceChildren();
+  const title=el('h2','Monthly experience trends');title.id='monthlyTrendHeading';add(target,title);
+  const series=presentation.monthlyTrend(records,scope.current), metrics=presentation.trendDimensions;
+  if(!series.buckets.some(bucket=>bucket.recordIds.length)){add(target,el('p','No dated feedback available for a monthly trend in this selection.','row-meta'));return;}
+  add(target,el('p','Share of analyzed feedback by calendar month. Select a measure and a month to inspect its numerator and denominator.','row-meta'));
+  if(series.earlier||series.undated)add(target,el('p',[
+    series.earlier?`Showing the most recent 12 months; ${series.earlier} earlier months are outside this view.`:'',
+    series.undated?`${format(series.undated)} undated feedback records excluded from the monthly chart.`:''
+  ].filter(Boolean).join(' '),'row-meta'));
+  const controls=el('div',null,'executive-monthly-controls');controls.setAttribute('role','group');controls.setAttribute('aria-label','Monthly trend measure');
+  metrics.forEach((metric,i)=>{const button=el('button',metric.label);button.type='button';button.setAttribute('aria-pressed',String(i===monthlyMetric));button.addEventListener('click',()=>{monthlyMetric=i;renderMonthlyTrend();target.querySelectorAll('.executive-monthly-controls button')[i].focus();});add(controls,button);});
+  const metric=metrics[monthlyMetric],chart=el('div',null,'executive-monthly-chart');chart.dataset.metric=metric.field+'-'+metric.value;chart.setAttribute('role','group');chart.setAttribute('aria-label',metric.label+' by month, baseline zero');
+  const frame=el('div',null,'executive-monthly-scroll');
+  series.buckets.forEach(bucket=>{
+    const total=bucket.recordIds.length,numerator=bucket.counts[monthlyMetric],share=total?100*numerator.length/total:null,label=bucket.month;
+    const point=el('button',null,'executive-monthly-point');point.type='button';point.disabled=!total;
+    point.setAttribute('aria-label',total?`${label}: ${metric.label} ${share.toFixed(1)}%, ${numerator.length} of ${total} analyzed feedback records; view evidence`:`${label}: no feedback`);
+    const track=el('span',null,'executive-monthly-track'),bar=el('span',null,'executive-monthly-bar');bar.style.height=share===null?'0%':share+'%';
+    add(track,bar);add(point,el('span',share===null?'—':share.toFixed(1)+'%','executive-monthly-value'),track,el('span',label,'executive-monthly-label'),el('span',`n=${total}`,'executive-monthly-n'));
+    point.addEventListener('click',()=>openEvidence(`${metric.label} · ${label}`,[
+      {label:'Matching feedback',recordIds:numerator,context:currentContext()+' · '+label+' · '+metric.label},
+      {label:'All analyzed feedback in month',recordIds:bucket.recordIds,context:currentContext()+' · '+label+' · denominator'}
+    ],point));chart.append(point);
+  });
+  add(frame,chart);add(target,controls,frame,el('p','Each bar is scaled from 0–100%. n is the analyzed feedback count, not a member or transaction count. Months without feedback have no rate.','row-meta'));
 }
 function setSummary(prior) {
   renderExecutiveKpis(prior);
+  renderMonthlyTrend();
   const summary = data.summary;
   const metrics = [
     ['Feedback Analyzed', format(summary.total), institutional ? 'Approved institutional feedback' : 'Synthetic feedback', records.map(r => r.id)],
-    ['Negative Share', percent(summary.sentiment.Negative, summary.total), `${format(summary.sentiment.Negative)} records`, records.filter(r => r.sentiment === 'Negative').map(r => r.id)],
-    ['High Effort', format(summary.effort.High), `${percent(summary.effort.High, summary.total)} of selected feedback`, records.filter(r => r.effort === 'High').map(r => r.id)],
-    ['High Priority', format(summary.priority.High), `${percent(summary.priority.High, summary.total)} of selected feedback`, records.filter(r => r.priority === 'High').map(r => r.id)],
     ['Established Trends', summary.established, 'Two or more supporting records', data.established.flatMap(r => r.recordIds)],
     ['Emerging Experiences', summary.emerging, 'Provisional identities', data.emerging.flatMap(r => r.recordIds)],
-    ['Unclassified signals', format(data.needsMoreEvidence.count), 'Signal count · distinct feedback available', data.needsMoreEvidence.recordIds],
+    ['Unclassified signals', format(data.needsMoreEvidence.count), `${format(data.needsMoreEvidence.recordIds.length)} distinct feedback records · signal count may exceed records`, data.needsMoreEvidence.recordIds],
     ['Digital → Assisted', percent(summary.migrated, summary.eligibleDigital, 1), `${format(summary.migrated)} of ${format(summary.eligibleDigital)} historically eligible records`,
       null, [
         { label: 'Eligible', recordIds: data.migration.origins.flatMap(r => r.eligibleRecordIds), context: currentContext() + ' · eligible digital-touchpoint signals' },

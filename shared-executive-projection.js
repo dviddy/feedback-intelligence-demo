@@ -88,6 +88,31 @@
             visuals:{sentiment:{title:'Sentiment Mix',rows:['Positive','Neutral','Negative'].map(label=>({label,count:records.filter(r=>r.sentiment===label).length,recordIds:ids(records.filter(r=>r.sentiment===label))}))},
                 domains:{title:'Experience Concentration'},movement:{title:'Trend Movement'},migration:{title:'Digital → Assisted'}}};
     }
-    const api={project,validateScope,previous};
+    const trendDimensions = [
+        {label:'Negative sentiment',field:'sentiment',value:'Negative'},
+        {label:'High effort',field:'effort',value:'High'},
+        {label:'High priority',field:'priority',value:'High'},
+        {label:'Positive sentiment',field:'sentiment',value:'Positive'}
+    ];
+    function monthlyTrend(records, current = null) {
+        const bounds = time.bounds(records);
+        if (current) time.validateRange(range(current));
+        const start = current?.[0] || bounds.minFeedbackDate, end = current?.[1] || bounds.maxFeedbackDate;
+        if (!start || !end) return {buckets:[],undated:bounds.undatedRecordCount,earlier:0};
+        const monthIndex = date => Number(date.slice(0,4))*12+Number(date.slice(5,7))-1;
+        const monthKey = i => String(Math.floor(i/12)).padStart(4,'0')+'-'+String(i%12+1).padStart(2,'0');
+        const first=monthIndex(start), last=monthIndex(end), visible=Math.max(first,last-11);
+        const buckets=Array.from({length:last-visible+1},(_,i)=>({month:monthKey(visible+i),recordIds:[],counts:trendDimensions.map(()=>[])}));
+        const selected=current?time.selectPeriod(records,range(current)).records:records;
+        for(const row of selected){
+            if(!row.feedbackDate)continue;
+            const index=monthIndex(row.feedbackDate)-visible;
+            if(index<0||index>=buckets.length)continue;
+            const bin=buckets[index];bin.recordIds.push(row.id);
+            trendDimensions.forEach((metric,i)=>{if(row[metric.field]===metric.value)bin.counts[i].push(row.id);});
+        }
+        return {buckets,undated:bounds.undatedRecordCount,earlier:visible-first};
+    }
+    const api={project,validateScope,previous,monthlyTrend,trendDimensions};
     if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.SharedExecutiveProjection=api;
 })(globalThis);
