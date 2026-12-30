@@ -3030,3 +3030,18 @@ details[open] > .journey-v2-impact-summary .journey-v2-impact-chevron { transfor
 .strategic-scope-notice h3{font-size:16px;margin:0 0 6px}
 .strategic-scope-notice p{font-size:13px;margin:4px 0;line-height:1.5}
 .strategic-scope-notice .chart-more{white-space:normal;text-align:left;min-height:40px}
+
+/* Executive review refinements: preserve evidence controls while reducing wasted space. */
+@media(min-width:1100px){.summary-section #summaryMetrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.summary-section .summary-experience:first-of-type{padding:12px;background:transparent}
+.summary-section [data-kind="emerging"] .summary-experience:first-of-type{background:transparent}
+.summary-section .summary-experience:first-of-type strong{font-size:inherit}
+.journey-v2-outcome-panel .journey-v2-executive-value{display:block;max-width:100%;margin-block:5px;text-align:left}
+.feedback-analytical-details{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.feedback-analytical-details summary{cursor:pointer;color:var(--muted);font-weight:600}
+.feedback-analytical-details p{margin:.4rem 0}
+.detailed-feedback-card>.row-meta{margin:.35rem 0}
+.feedback-quick-actions{display:flex;flex-wrap:wrap;gap:8px}
+.report-format-label{display:flex;flex-direction:column;gap:3px;font-size:12px;min-width:145px;color:var(--muted)}
+.report-format-label select{max-width:100%;font:inherit}
+.report-format-label[hidden]{display:none}

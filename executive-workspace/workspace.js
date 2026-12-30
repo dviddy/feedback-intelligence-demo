@@ -71,7 +71,7 @@
             <button id="quickCompare" type="button" aria-pressed="false">Compare 90 days</button>
           </div>
       </div>
-      <div class="results-actions"><button id="downloadReportButton" type="button">Download Executive Report</button><button id="newAnalysisButton" type="button">Reset view</button></div>
+      <div class="results-actions"><label id="reportFormatLabel" class="report-format-label">Report format<select id="reportFormat"><option value="full">Comprehensive analysis</option><option value="brief">Executive briefing</option></select></label><button id="downloadReportButton" type="button">Download Executive Report</button><button id="newAnalysisButton" type="button">Reset view</button></div>
     </div>
     <p id="reportStatus" class="row-meta" role="status"></p>
     <section id="workspaceDates" class="reporting-period" aria-label="Reporting period details" hidden>
@@ -227,11 +227,11 @@
           <label>Sentiment<select data-feedback-field="sentiment"></select></label>
           <label>Effort<select data-feedback-field="effort"></select></label>
           <label>Priority<select data-feedback-field="priority"></select></label>
-          <label>Experience<select data-feedback-field="trend"></select></label>
+          <label>Experience<select data-feedback-field="trend"></select></label><label>Business category<select data-feedback-field="category"></select></label>
           <label>Touchpoint<select data-feedback-field="touchpoint"></select></label>
           <label>Feedback source<select data-feedback-field="source"></select></label>
         </div>
-        <button id="clearFeedbackFilters" type="button" class="feedback-control">Clear Filters</button>
+        <div class="feedback-quick-actions" role="group" aria-label="Quick feedback filters"><button id="clearFeedbackFilters" type="button" class="feedback-control">Clear Filters</button><button type="button" class="feedback-control" data-quick-feedback="sentiment:Negative">Negative</button><button type="button" class="feedback-control" data-quick-feedback="effort:High">High effort</button><button type="button" class="feedback-control" data-quick-feedback="priority:High">High priority</button><button type="button" class="feedback-control" data-quick-feedback="sentiment:Positive">Positive</button></div>
       </form>
       <p id="feedbackCount" role="status"></p>
       <div id="feedbackList"></div>
@@ -245,14 +245,14 @@
     <section data-workspace-view="about" hidden class="about-section" aria-labelledby="aboutHeading">
       <header class="about-hero">
         <p class="about-eyebrow">About Feedback Intelligence</p>
-        <h2 id="aboutHeading" tabindex="-1">Turning member feedback into informed business decisions.</h2>
+        <h2 id="aboutHeading" tabindex="-1">From member feedback to strategic action.</h2>
         <p>Feedback Intelligence is an experience intelligence platform designed to help credit unions and financial institutions understand member experiences, identify friction, and prioritize meaningful improvements.</p>
         <p class="about-hero-closing">Understand the experience. Investigate the evidence. Identify opportunities.</p>
       </header>
       <section class="about-block">
         <h3>From feedback to action</h3>
         <ol class="about-capabilities">
-          <li><h4>Executive Summary</h4><p>Understand important experience signals, performance measures and changing trends.</p></li>
+          <li><h4>Executive Summary</h4><p>Understand important experience signals, feedback indicators and changing trends.</p></li>
           <li><h4>Visual Intelligence</h4><p>Explore sentiment, experience concentration, recurring language and channel movement.</p></li>
           <li><h4>Experience Intelligence</h4><p>Investigate established trends and emerging member experiences.</p></li>
           <li><h4>Journey Mapping</h4><p>Understand member friction, emotional journeys, outcomes, improvement opportunities and potential business impact.</p></li>
@@ -261,7 +261,7 @@
         </ol>
       </section>
       <section class="about-block">
-        <h3>Intelligence you can investigate</h3>
+        <h3>Business value you can investigate</h3>
         <div class="about-principles">
           <div><h4>Evidence traceability</h4><p>Investigate findings through their supporting feedback and eligible source records.</p></div>
           <div><h4>Analytical integrity</h4><p>Distinguish recorded observations, calculated measures, potential contributing factors and proposed actions.</p></div>
@@ -311,6 +311,7 @@
       body.querySelector('.page-heading p:not(.eyebrow)').textContent = 'Institutional feedback, organized into established themes, emerging experiences and evidence-backed journey opportunities.';
       body.querySelector('#resultsDatasetStatus').textContent = 'Validated institutional feedback';
       body.querySelector('#workspaceDateSlot p').textContent = 'Dates filter the included feedback records.';
+      body.querySelector('#reportFormatLabel').hidden = true;
       body.querySelector('#downloadReportButton').hidden = !reviewExport;
       body.querySelector('#downloadReportButton').textContent = 'Review executive report export';
       body.querySelector('#reportStatus').textContent = 'Use Reviewed report delivery below the workspace to export an approved copy.';
@@ -504,15 +505,14 @@ function renderExecutiveKpis(prior) {
     const currentShare = records.length ? 100 * currentRows.length / records.length : null;
     const previousShare = prior.length ? 100 * previousRows.length / prior.length : null;
     const delta = available ? currentShare - previousShare : null;
-    // Whole-percent values and whole-pp deltas: suppress arrows below display precision.
-    const stable = available && (Math.abs(delta) < 0.5 || currentShare.toFixed(0) === previousShare.toFixed(0));
+    // One-decimal shares and deltas; suppress directional claims below display precision.
+    const stable = available && Math.abs(delta) < 0.05;
     const favorable = available && !stable && (positive ? delta > 0 : delta < 0);
-    const movement = !available ? 'Comparison unavailable' : stable ? 'Stable at displayed precision' : `${delta > 0 ? 'Up' : 'Down'} ${Math.abs(delta).toFixed(0)} pp · ${favorable ? 'Favorable' : 'Unfavorable'}`;
+    const movement = !available ? 'Comparison unavailable' : stable ? 'Stable at displayed precision' : `${delta > 0 ? 'Up' : 'Down'} ${Math.abs(delta).toFixed(1)} pp · ${favorable ? 'Favorable' : 'Unfavorable'}`;
     const card = el('article', undefined, 'executive-kpi'); card.dataset.kpi = label;
-    add(card, el('h2', label), el('p', currentShare === null ? '—' : `${currentShare.toFixed(0)}%`, 'executive-value'),
-      el('p', movement, `executive-delta ${!available || stable ? 'neutral' : favorable ? 'favorable' : 'unfavorable'}`),
-      el('p', available ? `From ${previousShare.toFixed(0)}% · ${previousRows.length} previous comments` : 'Previous share unavailable', 'row-meta'),
-      el('p', `${currentRows.length} current comments`, 'row-meta'),
+    add(card, el('h2', label), el('p', currentShare === null ? '—' : `${currentShare.toFixed(1)}%`, 'executive-value'),
+      ...(available ? [el('p', movement, `executive-delta ${stable ? 'neutral' : favorable ? 'favorable' : 'unfavorable'}`), el('p', `From ${previousShare.toFixed(1)}% · ${format(previousRows.length)} prior records`, 'row-meta')] : []),
+      el('p', `${format(currentRows.length)} of ${format(records.length)} feedback records`, 'row-meta'),
       evidenceAction(`View ${label.toLowerCase()} supporting feedback`, label, [
         {label:'Current period',recordIds:currentRows.map(row => row.id),context:`Current period · ${currentContext()} · ${label}`},
         ...(available ? [{label:'Previous period',recordIds:previousRows.map(row => row.id),context:`Previous period · ${comparisonContext()} · ${label}`,comparison:true}] : [])
@@ -543,16 +543,16 @@ function renderExecutivePerspective(available, movements) {
     const lead = movements.find(row => !row.favorable) || movements[0];
     const direction = row => row.label === 'High effort' && row.delta > 0 ?
       'High effort increased compared with the previous period' : `${row.label} share ${row.delta > 0 ? 'rose' : 'fell'}`;
-    sentences.push(`${direction(lead)}.`);
-     const other = movements.filter(row => row !== lead).map(row => direction(row));
+    sentences.push(movements.some(row=>row.favorable) && movements.some(row=>!row.favorable) ? 'Feedback signals moved in mixed directions.' : `${direction(lead)}.`);
+     const other = movements.map(row => direction(row) + ` (${row.delta>0?'+':''}${row.delta.toFixed(1)} pp)`);
      if (other.length) sentences.push(`Also observed: ${other.join('; ')}.`);
 
   }
   const trend = data.topTrends[0];
   if (trend) {
-    sentences.push(`${trend.name} is the leading Established Trend in the selected feedback.`);
-    evidence.append(evidenceAction(`View supporting feedback for ${trend.name}`, trend.name,
-      oneGroup(trend.recordIds, currentContext() + ' · Established Trend')));
+    const tied = data.topTrends.filter(row => row.count === trend.count);
+    sentences.push(tied.length > 1 ? `${tied.map(row=>row.name).join(', ')} tie for the highest number of supporting records (${trend.count.toLocaleString("en-US")} each).` : `${trend.name} has the most supporting records (${trend.count.toLocaleString("en-US")}).`);
+    for(const row of tied) evidence.append(evidenceAction(`View supporting feedback for ${row.name}`, row.name, oneGroup(row.recordIds, currentContext() + ' · Established Trend')));
   } else if (sentences.length < 3) {
     sentences.push('Use the measures below to review supporting feedback.');
   }
@@ -594,7 +594,7 @@ function renderMonthlyTrend() {
       {label:'All analyzed feedback in month',recordIds:bucket.recordIds,context:currentContext()+' · '+label+' · denominator'}
     ],point));chart.append(point);
   });
-  add(frame,chart);add(target,controls,frame,el('p','Each bar is scaled from 0–100%. n is the analyzed feedback count, not a member or transaction count. Months without feedback have no rate.','row-meta'));
+  add(frame,chart);add(target,controls,frame,el('p','Each bar is scaled from 0–100%. n is the analyzed feedback count, not a member or transaction count. Partial months include only dates in the selected period; months without feedback have no rate.','row-meta'));
 }
 function setSummary(prior) {
   renderExecutiveKpis(prior);
@@ -801,7 +801,7 @@ function setTrends() {
     el('p', 'Governed, stable experience identities with recurring feedback evidence.'),
     el('p', 'Rankings require two selected-period comments; identity presence includes single observations.', 'panel-intro')));
   const list = el('ol', undefined, 'data-list');
-  for (const [index, trend] of sorted.slice(0, 3).entries()) add(list, makeTrendRow(trend, index === 0));
+  for (const [index, trend] of sorted.slice(0, 3).entries()) add(list, makeTrendRow(trend, trend.count === sorted[0]?.count));
   add(panel, list);
   if (!sorted.length) add(panel, el('p', 'No Established Trends have recurring evidence in this period.', 'empty-state'));
   const more = el('div'); more.hidden = true;
@@ -889,13 +889,13 @@ function setEmerging() {
   const list = el('ul', undefined, 'data-list');
   if (!data.emerging.length) add(panel, el('p', 'No Emerging Experiences are observed in this period. Feedback remains available in Detailed Feedback.', 'empty-state'));
   for (const [index, candidate] of data.emerging.entries()) {
-    const gap = el('span', candidate.gap, 'emerging-gap');
+    const gap = el('span', candidate.gap === 'domain_gap' ? 'Coverage gap' : candidate.gap === 'specificity_gap' ? 'Specificity gap' : candidate.gap, 'emerging-gap');
     gap.dataset.gap = candidate.gap;
     // The fixture authors Specificity Gap coverage as “domain / established experience”.
     const [coverageDomain, associated] = candidate.gap === 'Specificity Gap' ?
       candidate.coverage.split(' / ', 2) : [candidate.coverage];
     const identity = add(el('div'), gap, el('h3', candidate.name),
-      el('p', candidate.domain || coverageDomain, 'established-domain'));
+      el('p', /^dom_\d+$/.test(candidate.domain || coverageDomain) ? 'Provisional experience group' : candidate.domain || coverageDomain, 'established-domain'));
     if (associated) add(identity, el('p', `Associated established experience: ${associated}`, 'emerging-association'));
     if (candidate.count < 2) add(identity, el('p', 'Presence only in this period', 'row-meta'));
     add(list, investigationRow(candidate, identity, candidate.supportingRecordCount,
@@ -912,7 +912,7 @@ function setNeedsEvidence() {
     add(el('section'), el('h3', 'Analytical purpose'),
       el('p', 'This category retains signals for analyst review. They are not discarded feedback or confirmed trends.')),
     add(el('section', undefined, 'needs-demo-availability'), el('h3', 'Saved analytical coverage'),
-      el('p', format(data.needsMoreEvidence.count) + ' unclassified signals in this period; feedback records may contain multiple signals.'), evidenceAction('View supporting feedback', 'Unclassified signals', oneGroup(data.needsMoreEvidence.recordIds, currentContext())),
+      el('p', format(data.needsMoreEvidence.count) + ' unclassified signals across ' + format(data.needsMoreEvidence.recordIds.length) + ' distinct feedback records; records may contain multiple signals.'), evidenceAction('View supporting feedback', 'Unclassified signals', oneGroup(data.needsMoreEvidence.recordIds, currentContext())),
       el('p', 'General feedback without a grouped experience has not been reclassified into this category.')));
 }
 function migrationFrictionNote(target) {
@@ -977,7 +977,7 @@ function setMigration() {
         migrationMeasure('Migrated records', row.migrated, 'migration-validated')), action));
   }
   add(panel, add(el('section', undefined, 'migration-investigation-origins'),
-    el('h3', 'Digital-friction origins'), el('p', 'Investigate eligible and migrated feedback by originating touchpoint.', 'panel-intro'), origins));
+    el('h3', 'Eligible digital origins'), el('p', 'Investigate eligible and migrated feedback by originating touchpoint.', 'panel-intro'), origins));
 
   const destinations = el('ul', undefined, 'data-list');
   for (const row of migration.destinations) {
@@ -1419,7 +1419,7 @@ function detailedFeedbackCard(record) {
   const heading = el('header', undefined, 'feedback-record-heading');
   const date = record.date ? el('time', record.date) : el('span', 'Date not recorded');
   if (record.date) date.dateTime = record.date;
-  add(heading, el('h3', feedbackValue(record, 'trend')), date);
+  add(heading, el('h3', record.trends.length ? feedbackValue(record, 'trend') : feedbackValue(record, 'category')), date);
   const classifications = el('ul', undefined, 'feedback-classifications');
   for (const [field, label] of [['sentiment', 'Sentiment'], ['effort', 'Effort'], ['priority', 'Priority']]) {
     const value = feedbackValue(record, field);
@@ -1431,7 +1431,9 @@ function detailedFeedbackCard(record) {
   const metadata = el('div', undefined, 'feedback-record-meta');
   for (const [field, label] of [['touchpoint', 'Touchpoint'], ['source', 'Feedback source'], ['id', 'Record ID']])
     add(metadata, el('span', `${label}: ${feedbackValue(record, field)}`));
-  return add(card, heading, el('p', record.text, 'feedback-comment'), classifications, metadata, el('p', 'Supplied touchpoint metadata: ' + (record.suppliedTouchpoint || 'Not recorded'), 'row-meta'), el('p', 'Category: ' + record.category, 'row-meta'), el('p', 'Pain point: ' + record.painPoint, 'row-meta'), el('p', 'Recommended action: ' + record.recommendedAction, 'row-meta'));
+  const details = el('details', undefined, 'feedback-analytical-details');
+  add(details, el('summary', 'Analysis and record details'), el('p', 'Supplied touchpoint metadata: ' + (record.suppliedTouchpoint || 'Not recorded'), 'row-meta'), el('p', 'Category: ' + record.category, 'row-meta'), el('p', 'Identified pain point: ' + record.painPoint, 'row-meta'), el('p', 'Suggested action: ' + record.recommendedAction, 'row-meta'));
+  return add(card, heading, ...(!record.trends.length ? [el('p', 'Not assigned to a recurring experience', 'row-meta')] : []), el('p', record.text, 'feedback-comment'), classifications, metadata, details);
 }
 function showFeedback() {
   const terms = feedbackSearch.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -1519,9 +1521,12 @@ function decisionEvidence(numerator,denominator,context,label) {
   return [{label,recordIds:numerator,context:currentContext()+' · '+context},
     {label:'Eligible feedback',recordIds:denominator,context:currentContext()+' · denominator · '+context}];
 }
+let driverRankMode = 'volume';
 function renderDecisionDrivers(canvas) {
   const visuals=data.decisionVisuals, section=el('section',undefined,'decision-section');
-  add(section,el('h3','What experiences drive feedback?'),el('p','Ranked by the number of negative or positive comments in each saved experience category, across all analyzed feedback. Bars share one count scale; percentages use each category total.','chart-note'));
+  add(section,el('h3','Where is feedback concentrated?'),el('p',driverRankMode==='volume'?'Ranked by feedback count on a shared count scale. Percentages use each category total.':'Ranked by share within each category on a 0–100% scale. Small populations may produce extreme shares.','chart-note'));
+  const rankControls=el('div',undefined,'executive-monthly-controls');rankControls.setAttribute('role','group');rankControls.setAttribute('aria-label','Rank experience categories by');
+  for(const [mode,label] of [['volume','Feedback volume'],['share','Category share']]){const b=el('button',label);b.type='button';b.setAttribute('aria-pressed',String(mode===driverRankMode));b.addEventListener('click',()=>{driverRankMode=mode; renderVisual('domains'); document.getElementById('visualCanvas').querySelector('.executive-monthly-controls button[aria-pressed="true"]')?.focus();});add(rankControls,b);}add(section,rankControls);
   const grid=el('div',undefined,'decision-drivers');
   const max=Math.max(1,...visuals.negativeDrivers.map(r=>r.negativeIds.length),...visuals.positiveDrivers.map(r=>r.positiveIds.length));
   for(const [heading,rows,key,tone] of [['Negative experience drivers',visuals.negativeDrivers,'negativeIds','negative'],['Positive experience drivers',visuals.positiveDrivers,'positiveIds','positive']]){
@@ -1529,10 +1534,11 @@ function renderDecisionDrivers(canvas) {
     panel.dataset.tone=tone;
     add(panel,el('h4',heading));
     if(!rows.length)add(panel,el('p','No matching feedback in this period.','empty-state'));
-    for(const row of rows.slice(0,6)){
+    const ranked=driverRankMode==='share'?[...rows].sort((a,b)=>b[key].length/b.recordIds.length-a[key].length/a.recordIds.length||b[key].length-a[key].length||a.name.localeCompare(b.name)):rows;
+    for(const row of ranked.slice(0,6)){
       const n=row[key].length;
-      add(panel,chartRow(row.name,n,max,source=>openEvidence(row.name+' · '+tone+' feedback',decisionEvidence(row[key],row.recordIds,row.name,tone==='positive'?'Positive feedback':'Negative feedback'),source),
-        {color:tone,valueText:format(n)+' · '+percent(n,row.recordIds.length,1),subline:format(n)+' of '+format(row.recordIds.length)+' category records'}));
+      add(panel,chartRow(row.name,driverRankMode==='share'?100*n/row.recordIds.length:n,driverRankMode==='share'?100:max,source=>openEvidence(row.name+' · '+tone+' feedback',decisionEvidence(row[key],row.recordIds,row.name,tone==='positive'?'Positive feedback':'Negative feedback'),source),
+        {color:tone,accessibleLabel:'View '+format(n)+' '+tone+' feedback records for '+row.name+' · '+percent(n,row.recordIds.length,1),valueText:format(n)+' · '+percent(n,row.recordIds.length,1),subline:format(n)+' of '+format(row.recordIds.length)+' category records'}));
     }
     add(grid,panel);
   }
@@ -1559,7 +1565,7 @@ function renderChannelMatrix(canvas) {
       if(!total){add(td,el('span','—','decision-cell-empty'));}
       else{
         const button=el('button',undefined,'decision-cell');button.type='button';
-        button.dataset.intensity=total<5?'small':String(Math.min(4,Math.floor(n/total*5)));
+        button.dataset.intensity=total<5?'small':String(Math.min(total<20?2:4,Math.floor(n/total*5)));
         button.setAttribute('aria-label',`${row.name}, ${channel}: ${n} negative of ${total} feedback records, ${percent(n,total,1)}${total<5?', small sample':''}`);
         add(button,el('strong',percent(n,total,0)),el('span',`${n} / ${total}`));
         button.addEventListener('click',()=>openEvidence(row.name+' · '+channel,decisionEvidence(cell.negativeIds,cell.recordIds,row.name+' · '+channel,'Negative feedback'),button));
@@ -1575,13 +1581,14 @@ function renderChannelMatrix(canvas) {
     more.addEventListener('click',()=>{const show=extra[0].hidden;closeEvidence(false);for(const tr of extra)tr.hidden=!show;more.setAttribute('aria-expanded',String(show));more.textContent=show?'Show top 6 categories':`Show all ${matrix.rows.length} categories`;});
     add(section,more);
   }
-  add(section,el('p','Darker shading means a higher negative share; unshaded small samples should not be treated as reliable rates. A dash means no cell evidence.','chart-note'));add(canvas,section);
+  add(section,el('p','Darker shading means a higher negative share; cells with 5–19 records have restrained shading and fewer than five are unshaded. Small samples are not reliable rates. A dash means no cell evidence.','chart-note'));add(canvas,section);
 }
 function renderDomains(canvas) {
   renderDecisionDrivers(canvas);
   renderChannelMatrix(canvas);
   add(canvas,el('h3','Recurring experience concentration'));
-  add(canvas, el('p', `100% of each track represents all ${format(data.summary.total)} selected-period analyzed feedback records. Experience shares are not a partition of all feedback.`, 'chart-note concentration-denominator'));
+  add(canvas, el('p', `Bars share a count scale based on the highest supporting count. Percentages still use all ${format(data.summary.total)} selected-period records; experience shares are not a partition of feedback.`, 'chart-note concentration-denominator'));
+  const concentrationMax=Math.max(1,...concentrationGroups().flatMap(([,rows])=>rows.map(row=>row.count)));
   for (const [title, rows] of concentrationGroups()) {
     const section = el('section', undefined, 'concentration-group');
     section.dataset.kind = title === 'Established Trends' ? 'established' : 'emerging';
@@ -1589,13 +1596,13 @@ function renderDomains(canvas) {
       'Known patterns with current-period evidence' : 'Provisional experiences with current-period evidence', 'concentration-descriptor'));
     if (!rows.length) add(section, el('p', `No ${title} meet the recurring threshold in this period.`, 'empty-state'));
     const make = row => {
-      const button = chartRow(row.name, row.count, data.summary.total,
+      const button = chartRow(row.name, row.count, concentrationMax,
         source => openEvidence(row.name, oneGroup(row.recordIds, currentContext() + ' · ' + title), source),
         { valueText: `${format(row.count)} records · ${percent(row.count, records.length, 1)}`, subline: 'of selected-period analyzed feedback', accessibleLabel: `View ${row.count} comments for ${row.name} · ${title}` });
       const metrics = button.querySelector('.chart-label > span:last-child');
       metrics.replaceChildren(el('span', `${format(row.count)} records`, 'concentration-count'),
         ' · ', el('strong', percent(row.count, records.length, 1), 'concentration-share'));
-      button.classList.toggle('concentration-leader', row === rows[0]);
+      button.classList.toggle('concentration-leader', row.count === rows[0]?.count);
       add(button, el('span', 'View supporting feedback', 'concentration-evidence'));
       return button;
     };
@@ -1782,11 +1789,9 @@ function renderVisualInterpretation(canvas, name, title) {
         break;
       }
       const measures = [['sentiment', 'Negative', 'Negative sentiment'], ['effort', 'High', 'High effort'], ['priority', 'High', 'High-priority feedback']];
-      const ranked = measures.map(([field, value, label]) => ({ label, count: data.summary[field][value] }))
-        .sort((a, b) => b.count - a.count);
-      const [lead, next, last] = ranked;
-      const leadPhrase = lead.count > next.count ? 'leads the three measures at' : 'accounts for';
-      note(`${lead.label} ${leadPhrase} ${percent(lead.count, total, 1)}. ${next.label} is ${percent(next.count, total, 1)}, while ${last.label.toLowerCase()} is ${percent(last.count, total, 1)}.`);
+      
+      
+      note(`${percent(data.summary.sentiment.Negative,total,1)} of feedback is negative, and ${percent(data.summary.sentiment.Positive,total,1)} is positive. High-effort and high-priority feedback identify separate areas to investigate.`);
       add(section, el('p', 'Sentiment, effort, and priority are separate dimensions and may overlap within a record.', 'visual-context'));
       for (const [field, value] of measures) {
         const label = `${value} ${field}`;
@@ -1803,14 +1808,14 @@ function renderVisualInterpretation(canvas, name, title) {
     }
     case 'movement': {
       if (!data.comparisonAvailable) {
-        note(scope.comparison ? 'No comparison data available. Select two periods containing feedback.' :
-          'Comparison is off. Choose a dated period and enable comparison above.');
+        note(scope.comparison ? 'No comparison data available. Select two periods containing feedback.' : 'Comparison is off. Compare with the previous period to see changes.');
+        if(!scope.comparison){const compare=el('button',scope.current?'Compare previous period':'Compare latest 90 days','evidence-action');compare.type='button';compare.addEventListener('click',()=>document.getElementById('quickCompare').click());add(actions,compare);}
         break;
       }
       const leader=data.decisionVisuals.normalizedMovement[0];
       if(leader){
         const delta=`${leader.shareChange>0?'+':''}${leader.shareChange.toFixed(2)} pp`;
-        note(`${leader.name} shows the largest absolute shift in share of analyzed feedback (${delta}). This is a volume-normalized observation, not a performance verdict.`);
+        note(`${leader.name} moved from ${format(leader.comparisonCount)} to ${format(leader.currentCount)} supporting records, with the largest absolute shift in feedback share (${delta}). This is an observation to investigate, not a performance verdict.`);
         evidence(`Compare ${leader.name} feedback`,leader.name,movementGroups(leader));
       } else note('No established experience evidence is available in either period.');
       break;
@@ -2223,6 +2228,7 @@ document.getElementById('compareEnabled').checked = false;
 configureDates(); refreshPeriod(); setVisuals(); installToggles();
 feedbackForm.addEventListener('submit', event => event.preventDefault());
 feedbackSearch.addEventListener('input', resetFeedbackPage);
+for(const button of feedbackForm.querySelectorAll('[data-quick-feedback]'))button.addEventListener('click',()=>{const [field,value]=button.dataset.quickFeedback.split(':');const select=feedbackFilters.find(s=>s.dataset.feedbackField===field);if(select&&Array.from(select.options).some(o=>o.value===value)){select.value=select.value===value?'':value;resetFeedbackPage();}});
 feedbackForm.addEventListener('change', event => {
   if (event.target.matches('select')) resetFeedbackPage();
 });
@@ -2315,7 +2321,7 @@ document.getElementById('downloadReportButton').addEventListener('click', () => 
       journeyRecords: provenance.records,
       coverage: root.TimeIntelligence.bounds(fixture.records)
     });
-    const pdf = window.ExecutiveReportPdf.renderExecutiveReportPdf(model);
+    const pdf = window.ExecutiveReportPdf.renderExecutiveReportPdf(model,{brief:document.getElementById("reportFormat").value==="brief"});
     const url = URL.createObjectURL(new Blob([pdf.bytes], {type:'application/pdf'}));
     try {
       const link = document.createElement('a'); link.href = url; link.download = pdf.filename;

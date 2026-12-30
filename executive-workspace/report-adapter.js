@@ -63,7 +63,7 @@
         outcomeSummary('Objective achievement',outcomes.objectiveCompletion,'achieved'),
         outcomeSummary('Issue resolution',outcomes.issueResolution,'resolved'),
       ],
-      stages, friction, operations,
+      stages, stageChart:journey.stages.map(stage=>({name:stage.referenceStage.name,value:stage.sentimentIndex.availability==='available'?stage.sentimentIndex.value:null,count:stage.sentimentIndex.coverage.validCount})), friction, operations,
       improvement: recommendation ? {
         action: recommendation.proposedImprovement,
         qualification: `${opportunity.evidenceScope === 'recurring' ? 'Recurring evidence supports a hypothesis' : 'Limited evidence from one member journey'}. Root cause requires validation. Support: ${opportunity.evidenceStrength.supportingJourneyCount} journeys, ${opportunity.evidenceStrength.supportingObservationCount} observations. Suggested owner: ${recommendation.suggestedBusinessOwner}.`,
@@ -82,7 +82,7 @@
     const byId = new Map([...data.records, ...journeyRecords].map(row => [row.id, row]));
     const evidence = ids => institutional ? [] : ids.map(id => byId.get(id)).filter(Boolean).map(row => ({ record: row.id, quote: row.text,
       date: row.date, source: row.source, touchpoint: row.touchpoint }));
-    const pct = (value, total, digits = 0) => total ? Number((100 * value / total).toFixed(digits)) : null;
+    const pct = (value, total, digits = 1) => total ? Number((100 * value / total).toFixed(digits)) : null;
     const summary = view => {
       const s = view.summary;
       return { total:s.total, negative:s.sentiment.Negative, negativePercent:pct(s.sentiment.Negative,s.total),
@@ -90,7 +90,7 @@
         highPriorityPercent:pct(s.priority.High,s.total), digitalAssistedPercent:pct(s.migrated,s.eligibleDigital,1) };
     };
     const classification = view => ({ establishedTrends:view.summary.established, emergingExperiences:view.summary.emerging,
-      unclassifiedSignals:view.needsMoreEvidence.count });
+      unclassifiedSignals:view.needsMoreEvidence.count, unclassifiedRecords:view.needsMoreEvidence.recordIds.length });
     const migration = view => ({ eligible:view.migration.eligible, migrated:view.migration.migrated,
       rate:pct(view.migration.migrated,view.migration.eligible,1),
       friction:view.migration.friction?.available ? {eligible:view.migration.friction.eligible,migrated:view.migration.friction.migrated,rate:pct(view.migration.friction.migrated,view.migration.friction.eligible,1)} : null,

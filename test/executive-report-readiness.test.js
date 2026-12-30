@@ -65,3 +65,20 @@ test('institutional report excludes regular and linked journey source quotations
   assert.equal(publicReport.journeysV2[0].improvement.recordId,fakeId);
   assert.ok(!Buffer.from(pdf.renderExecutiveReportPdf(report).bytes).toString('latin1').includes(fakeQuote));
 });
+
+test('briefing and comprehensive exports preserve source scope, exact KPI precision and planning boundaries',()=>{
+  for(const scope of [all,recent]){
+    const {report}=models(scope);
+    assert.equal(report.executiveSummary.negativePercent,Number((100*report.executiveSummary.negative/report.metadata.total).toFixed(1)));
+    const full=pdf.renderExecutiveReportPdf(report),brief=pdf.renderExecutiveReportPdf(report,{brief:true});
+    const contents=Buffer.from(brief.bytes).toString('latin1');
+    assert.ok(brief.filename.includes('-briefing-'));assert.ok(brief.pageCount<=8);assert.ok(brief.pageCount<full.pageCount);
+    for(const heading of ['Leadership Decision Brief','Strategic Opportunities','Executive Summary','Experience Drivers','Assign reviewers'])assert.ok(contents.includes(heading),heading);
+    assert.ok(!contents.includes('Supporting Evidence'));
+    if(process.env.ER7_RENDER_DIR)fs.writeFileSync(path.join(process.env.ER7_RENDER_DIR,scope===all?'annual-brief.pdf':'recent-brief.pdf'),brief.bytes);
+  }
+  const {report}=models(all);
+  const full=Buffer.from(pdf.renderExecutiveReportPdf(report).bytes).toString('latin1');
+  assert.ok(full.includes('Added payee disappears from transfer workflow'));assert.ok(full.includes('1. Card Decline'));assert.ok(full.includes('1. Login Failure'));assert.ok(full.includes('1. Transfer Failure'));
+  assert.ok(full.includes('1  \\(0.5%\\)'));
+});

@@ -29,7 +29,8 @@
         const p = model.metadata.period;
         return p ? `feedback-intelligence-report-${p.startDate}-to-${p.endDate}.pdf` : 'feedback-intelligence-report.pdf';
     }
-    function renderExecutiveReportPdf(model) {
+    function renderExecutiveReportPdf(model, options = {}) {
+        const brief = options.brief === true && !model.institutional && !Array.isArray(model.strategicSections);
         const pages = [];
         const pageTags = [];
         const strategic = Array.isArray(model.strategicSections);
@@ -108,7 +109,7 @@
             if (!entries.length) { paragraph('No data available for this view.'); return; }
             for (const item of entries.slice(0, limit)) {
                 ensure(39, title);
-                text(item.name, M, y, 9, true); text(`${item.count}  (${denominator ? Math.round(item.count * 100 / denominator) : 0}%)`, W - M - 80, y, 9, false, neutral);
+                text(item.name, M, y, 9, true); text(`${item.count}  (${denominator ? (item.count * 100 / denominator).toFixed(1) : 0}%)`, W - M - 80, y, 9, false, neutral);
                 y += 9; rect(M, y, CONTENT, 7, REPORT_COLORS.chartTrack);
                 rect(M, y, Math.max(1, CONTENT * item.count / Math.max(denominator, 1)), 7, inkFor(item)); y += 27;
             }
@@ -140,8 +141,8 @@
         rect(0, 0, W, 8, navy); rect(0, 8, W, 3, blue);
         text('FEEDBACK INTELLIGENCE', M, 93, 11, true, blue);
         beginTag('H1');
-        text('Executive ', M, 165, 38, true, navy, null);
-        text('Experience Report', M, 211, 38, true, navy, null);
+        text(brief?'Executive':'Executive', M, 165, 38, true, navy, null);
+        text(brief?'Briefing':'Experience Report', M, 211, 38, true, navy, null);
         endTag();
         rect(M, 260, 76, 4, blue);
         rect(M, 301, CONTENT, 66, lightBlue);
@@ -177,15 +178,15 @@
         start('Executive Summary');
         const k = model.executiveSummary;
         const metrics = [
-            ['Total Feedback', k.total.toLocaleString('en-US'), blue], ['Negative Experience', `${k.negativePercent}%`, REPORT_COLORS.negative],
-            ['High Effort', `${k.highEffort}`, REPORT_COLORS.effort], ['High Priority', `${k.highPriority}`, REPORT_COLORS.priority],
-            ['Digital to Assisted', k.digitalAssistedPercent === null ? 'N/A' : `${k.digitalAssistedPercent}%`, REPORT_COLORS.migration],
-            ['Positive Sentiment', `${model.charts.sentiment.find(row=>row.name==='Positive')?.count ?? 0}`, REPORT_COLORS.positive]
+            ['Total Feedback', k.total.toLocaleString('en-US'), blue, 'Analyzed records'], ['Negative Sentiment', `${k.negativePercent}%`, REPORT_COLORS.negative, `${k.negative} of ${k.total}`],
+            ['High Effort', `${k.highEffortPercent}%`, REPORT_COLORS.effort, `${k.highEffort} of ${k.total}`], ['High Priority', `${k.highPriorityPercent}%`, REPORT_COLORS.priority, `${k.highPriority} of ${k.total}`],
+            ['Digital to Assisted', k.digitalAssistedPercent === null ? 'N/A' : `${k.digitalAssistedPercent}%`, REPORT_COLORS.migration, `${model.digitalAssisted.migrated} of ${model.digitalAssisted.eligible} eligible`],
+            ['Positive Sentiment', `${((model.charts.sentiment.find(row=>row.name==='Positive')?.count ?? 0)*100/k.total).toFixed(1)}%`, REPORT_COLORS.positive, `${model.charts.sentiment.find(row=>row.name==='Positive')?.count ?? 0} of ${k.total}`]
         ];
-        for (const [i, [label, value, ink]] of metrics.entries()) {
+        for (const [i, [label, value, ink, detail]] of metrics.entries()) {
             const col = i % 3, row = Math.floor(i / 3), x = M + col * 172, top = 119 + row * 90;
             rect(x, top, 160, 78); rect(x, top, 160, 2, ink);
-            text(label, x + 12, top + 56, 9, true); text(value, x + 12, top + 34, 24, true, ink);
+            text(label, x + 12, top + 48, 9, true); text(value, x + 12, top + 30, 24, true, ink); text(detail,x+12,top+64,8,false,neutral);
         }
         y = 331; paragraph(k.narrative, { size: 12, lineHeight: 19, after: 12 });
         if (k.digitalAssistedPercent !== null) paragraph(`Among ${model.digitalAssisted.eligible} eligible digital-touchpoint records, ${model.digitalAssisted.migrated} showed movement to assisted support (${k.digitalAssistedPercent}%).`);
@@ -224,6 +225,7 @@
                 }
                 if(!rows.length)paragraph('No matching evidence.');
             }
+            if(!brief){
             start('Channel Friction Snapshot');
             paragraph('Top six observed categories and top five validated touchpoints, plus unavailable if present. Negative share within each cell; multi-touchpoint records may overlap. Cells with fewer than five records are unshaded.',{size:9});
             paragraph(`${dc.matrix.unknown} of ${model.metadata.total} records have unavailable touchpoint evidence. Dash indicates no cell records; values below shares are negative / total.`,{size:9});
@@ -246,7 +248,18 @@
                     });y+=rowH;
                 }
             } else paragraph('No touchpoint evidence available.');
+            }
         }
+        if(brief){
+          start('Strategic Opportunities');
+          paragraph('Proposed investigations only. Validate root causes and business impact before approving actions.',{size:10,ink:neutral});
+          const tied=model.topTrends.filter(row=>row.count===model.topTrends[0]?.count);
+          if(tied.length>1)paragraph(tied.map(row=>row.name).join(', ')+' tie for the highest supporting count ('+tied[0].count+' each).');
+          if(model.strategicBrief){paragraph('Fixed strategic evidence period: '+period(model.strategicBrief.period),{size:9,ink:neutral});for(const item of model.strategicBrief.items){heading(item.title.length>80?'Provisional emerging experience':item.title);paragraph(item.title.length>80?item.title+' - '+item.impact:item.impact,{bold:true});paragraph(item.question);}}
+          const d=model.digitalAssisted;heading('Digital assistance');paragraph(d.rate===null?'No eligible digital feedback.':d.migrated+' of '+d.eligible+' historically eligible records ('+d.rate+'%) include validated assisted contact.');
+          if(d.friction)paragraph(d.friction.migrated+' of '+d.friction.eligible+' friction-qualified records ('+d.friction.rate+'%) include validated assisted contact.');
+          paragraph('Assign reviewers, validate against operating evidence and agree on measures before approving initiatives. See the comprehensive report for definitions and supporting feedback.',{size:9,ink:neutral});
+        } else {
         // Visuals
         start('Experience Concentration'); bars(model.classificationTotals ? 'Established Experiences - Distinct Records' : 'Leading Experience Categories', model.classificationTotals ? (model.charts.experienceConcentration || []) : model.charts.categories, k.total);
         heading('What this report covers');
@@ -267,7 +280,7 @@
         ensure(180,'Top Trends'); heading('Top Trends');
         if (!model.topTrends.length) paragraph('No recurring experience groups were available for this analysis.');
         for (const [i, trend] of model.topTrends.entries()) {
-            ensure(143, 'Top Trends'); sub(`${i + 1}. ${trend.name}`);
+            ensure(143, 'Top Trends'); const rank=1+model.topTrends.filter(row=>row.count>trend.count).length; sub(`${rank}. ${trend.name}`);
             text(`${trend.count} supporting records`, M, y, 9, false, neutral);
             text(`${trend.negativePercent}% negative`, M + 141, y, 9, false, REPORT_COLORS.negative);
             text(`${trend.highEffortCount} high effort`, M + 252, y, 9, false, REPORT_COLORS.effort);
@@ -298,10 +311,10 @@
         if (model.emergingExperiences.status === 'failed') paragraph('Emerging Experience analysis could not be completed. Established Trends and other validated results remain available.');
         else if (model.emergingExperiences.status !== 'ready') paragraph('Taxonomy coverage was unavailable for this analysis.');
         else if (!model.emergingExperiences.items.length) paragraph('No recurring taxonomy gaps were detected.');
-        if (model.classificationTotals) paragraph(`${model.classificationTotals.establishedTrends} Established Trends; ${model.emergingExperiences.status === 'failed' ? 'Emerging analysis unavailable' : model.classificationTotals.emergingExperiences + ' provisional Emerging Experiences'}; ${model.classificationTotals.unclassifiedSignals} signals Unclassified / Needs More Evidence. Unclassified signals are not confirmed trends.`);
-        for (const item of model.emergingExperiences.items.slice(0, 6)) {
-            ensure(94, 'Emerging Experiences'); sub(item.name); paragraph(`${item.gapType}  |  ${item.count} supporting records`, { size: 9, ink: REPORT_COLORS.emerging, after: 2 });
-            paragraph(item.taxonomyContext || item.explanation, { size: 9, after: 2 });
+        if (model.classificationTotals) paragraph(`${model.classificationTotals.establishedTrends} Established Trends; ${model.emergingExperiences.status === 'failed' ? 'Emerging analysis unavailable' : model.classificationTotals.emergingExperiences + ' provisional Emerging Experiences'}; ${model.classificationTotals.unclassifiedSignals} unclassified signals across ${model.classificationTotals.unclassifiedRecords ?? 'an unspecified number of'} distinct feedback records. Unclassified signals are not confirmed trends.`);
+        for (const item of model.emergingExperiences.items) {
+            ensure(94, 'Emerging Experiences'); sub(item.name); paragraph(`${item.gapType==='domain_gap'?'Coverage gap':item.gapType==='specificity_gap'?'Specificity gap':item.gapType}  |  ${item.count} supporting records`, { size: 9, ink: REPORT_COLORS.emerging, after: 2 });
+            if(!/^dom_\d+$/.test(item.taxonomyContext||''))paragraph(item.taxonomyContext || item.explanation, { size: 9, after: 2 });
             if (item.evidence[0]) quote(item.evidence[0], true);
         }
         // Migration
@@ -326,7 +339,7 @@
         if(model.decisionCharts){
             const dc=model.decisionCharts;
             heading('Validated paired routes');
-            paragraph(`${dc.paired} of ${dc.migrated} migrated records have explicit origin/destination pairs. Showing up to eight of ${dc.routeCount} routes. Routes may overlap; no inferred sequences.`,{size:9});
+            paragraph(`${dc.paired} of ${dc.migrated} migrated records have explicit origin/destination pairs. Showing ${dc.routes.length} of ${dc.routeCount} routes. Routes may overlap; no inferred sequences.`,{size:9});
             bars('Explicit origin to destination',dc.routes,dc.migrated,8,()=>REPORT_COLORS.migration);
         }
         if (d.origins.length) bars('Digital Origins', d.origins, d.eligible, 4);
@@ -345,6 +358,7 @@
         // Journeys
         start('Journey Opportunities');
         const journeysV2 = model.journeysV2 || [];
+        if(journeysV2.length)paragraph(`Includes ${journeysV2.length} linked journey maps generated in the workspace before export; this is not an inventory of every available journey.`,{size:9,ink:neutral});
         if (!model.journeys.length && !journeysV2.length) paragraph('No journey maps were generated for this analysis. Generate journeys in the app before exporting to include them here.');
         for (const journey of model.journeys) {
             ensure(115, 'Journey Opportunities'); sub(journey.name);
@@ -366,6 +380,11 @@
                 sub(label);
                 for (const row of rows) paragraph(row, options);
                 y += 6;
+            }
+            if(journey.stageChart?.length){
+                ensure(103,'Journey Opportunities');sub('Sentiment across reference stages');const top=y+8,h=48,cw=CONTENT/journey.stageChart.length;line(M,top+h/2,W-M,top+h/2,rule);let prior=null;
+                for(const [i,stage] of journey.stageChart.entries()){const x=M+cw*(i+.5);if(stage.value!==null){const yy=top+(1-stage.value)*h/2;if(prior)line(prior.x,prior.y,x,yy,blue);rect(x-2.5,yy-2.5,5,5,stage.value<0?REPORT_COLORS.negative:REPORT_COLORS.positive);prior={x,y:yy};}else prior=null;text('Stage '+(i+1)+': '+(stage.value===null?'N/A':stage.value.toFixed(2)),M+i*cw+4,top+h+15,8,true,neutral);}
+                y=top+h+28;
             }
             section('Reference Stages and Sentiment', [
                 ...journey.stages, 'Index: -1 to +1. Reference stages describe a framework for varied journey paths.',
@@ -408,10 +427,11 @@
         start('Supporting Evidence');
         if (!model.evidence.length) paragraph(model.institutional ? 'Supporting feedback remains available in the authenticated workspace; excerpts are excluded from this delivery copy.' : 'No supporting excerpts were available.');
         for (const item of model.evidence) quote(item);
-        ensure(24 + wrap(model.methodology, CONTENT, 9).length * 14 + 5, 'Methodology and Scope');
+        ensure(70 + wrap(model.methodology, CONTENT, 9).length * 14 + wrap(model.metadata.sources.join(', '),CONTENT,9).length*15, 'Methodology and Scope');
         heading('Methodology and Scope'); paragraph(model.methodology, { size: 9, lineHeight: 14 });
         paragraph(`Scope: ${model.metadata.total} successfully analyzed records; ${model.metadata.period ? `${model.metadata.period.dated} dated and ${model.metadata.period.undated} undated.` : 'No valid feedback dates available.'}`, { size: 9 });
         if (model.metadata.sources.length) paragraph(`Sources represented: ${model.metadata.sources.join(', ')}.`, { size: 9 });
+        }
         }
         // Footers, then serialize a compact PDF 1.4 using base fonts and vector paths.
         const periodLabel = strategic ? model.periodLabel : period(model.metadata.period);
@@ -457,7 +477,7 @@
         output += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
         for (const offset of offsets.slice(1)) output += `${String(offset).padStart(10, '0')} 00000 n \n`;
         output += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info ${infoId} 0 R >>\nstartxref\n${xref}\n%%EOF`;
-        return { bytes: Uint8Array.from(output, char => char.charCodeAt(0)), pageCount: pages.length, filename: strategic ? model.filename : filename(model) };
+        return { bytes: Uint8Array.from(output, char => char.charCodeAt(0)), pageCount: pages.length, filename: strategic ? model.filename : brief ? filename(model).replace('-report-','-briefing-') : filename(model) };
     }
     const api = { renderExecutiveReportPdf, renderStrategicReportPdf: renderExecutiveReportPdf, filename, REPORT_COLORS };
     if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ExecutiveReportPdf = api;

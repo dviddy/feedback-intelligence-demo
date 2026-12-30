@@ -134,11 +134,11 @@
     return node('section', { class: 'executive', 'aria-labelledby': 'preview-title' },
       node('div', {},
         node('h1', { id: 'preview-title' }, 'Strategic Intelligence'),
-        node('p', { class: 'institution' }, model.context.institution),
-        node('p', { class: 'executive-note' }, institutional ? 'Institutional feedback · Human-authored planning drafts' : 'Fabricated feedback · Human-entered illustrative planning decisions')),
+        node('p', { class: 'institution' }, institutional ? model.context.institution : 'Member Experience Strategic Assessment'),
+        node('p', { class: 'executive-note' }, institutional ? 'Institutional feedback · Human-authored planning drafts' : 'Synthetic feedback · Simulated planning decisions')),
       node('dl', { class: 'periods', 'aria-label': 'Reporting periods' },
         field('Fixed evidence period', range(model.evidenceReceipt.current)),
-        field('Comparison period', range(model.evidenceReceipt.comparison))),
+        field('Comparison period', model.evidenceReceipt.comparison ? range(model.evidenceReceipt.comparison) : 'Not used for strategic planning')),
       cards(labels.map((label, index) => [label, String(summary[index])]), 'summary-metrics'),
       ...(!snapshot ? [node('details', { class: 'institution-details' },
         node('summary', {}, 'Institution context'),
@@ -172,7 +172,7 @@
   function roadmap(model) {
     const latest=planning.snapshot().releases.at(-1);
     if(!latest) return node('section',{id:'roadmap'},titled('Strategic roadmap','No roadmap release in this planning session.'),
-      paragraph('Human decisions and release are recorded in Interactive Planning.'));
+      paragraph('Human decisions and release are recorded in Interactive Planning.'), button('Begin Interactive Planning',()=>{mode='planning';render('','#mode-planning');},{class:'primary'}));
     const timeline=window.STRATEGIC_PLANNING.timeline(latest.items);
     const unscheduled=latest.items.filter(item=>item.proposal.timing==='Unscheduled');
     return node('section',{id:'roadmap'},titled('Strategic roadmap',(institutional ? 'Read-only view of draft roadmap v' : 'Read-only view of released simulated roadmap v')+latest.revision),
@@ -318,6 +318,7 @@
     const interactive = mode === 'planning';
     let dirty = false;
     let destination;
+    let switchToPlanning=false;
     const workflow = node('div', { class: 'workflow-host' });
     const message = node('p', { class: 'save-notice', role: 'status', tabindex: '-1', hidden: '' });
     const currentBadge = node('span', { id: 'current-decision' });
@@ -366,7 +367,8 @@
         return [
           block('Observed evidence', paragraph(item.impact), button('View exact evidence',()=>select('Evidence',true),{class:'text-link'})),
           block('Suggested investigation',paragraph(item.next),paragraph(item.question)),
-          block('Human authority',paragraph(state.assessment?.rationale || 'Root cause, strategic priorities, initiatives, measures, approval and release require a human decision.'))
+          block('Human authority',paragraph(state.assessment?.rationale || 'Root cause, strategic priorities, initiatives, measures, approval and release require a human decision.')),
+          ...(!interactive?[button('Open in Interactive Planning',()=>{switchToPlanning=true;dialog.close();},{class:'primary'})]:[])
         ];
       },
       Evidence:()=>evidence(item,model),
@@ -466,7 +468,7 @@
     const heading = node('div', { class: 'dialog-heading' },
       node('div', {}, node('p', { class: 'case-label' }, item.label),
         node('h2', { id: 'case-title' }, item.title),
-        node('div', { class: 'case-meta' }, node('p', { class: 'muted' }, `${item.family} · ${item.experience}`),
+        node('div', { class: 'case-meta' }, node('p', { class: 'muted' }, item.family),
           currentBadge)), interactive ? node('div', { class: 'dialog-actions' }, expand, close) : close);
     dialog.classList.toggle('planning-dialog', interactive);
     dialog.replaceChildren(heading, tablist, ...(interactive ? [workflow] : []), message, content, ...handles);
@@ -476,7 +478,8 @@
       dialog.classList.remove('planning-dialog', 'is-expanded', 'is-resized');
       dialog.style.removeProperty('--dialog-width');
       dialog.style.removeProperty('--dialog-height');
-      if (destination) {
+      if(switchToPlanning){mode='planning';render();const next=mount.querySelector('#open-'+item.id);if(next)openCase(item,model,next,'Assessment');}
+      else if (destination) {
         if (dirty) render();
         openEditor(mount, destination);
       } else if (dirty) render('', '#' + trigger.id);
@@ -525,7 +528,7 @@
         interactive ? (institutional ? 'Interactive planning · Working drafts require institutional approval outside this session' : 'Interactive planning · Fictional decisions in this browser session')
           : (institutional ? 'Read-only preview · Reconciled institutional opportunity evidence' : 'Read-only preview · Reconciled fabricated opportunity evidence')));
     announcement.textContent = message;
-    if (focus) document.querySelector(focus)?.focus();
+    if (focus) shadow.querySelector(focus)?.focus();
   }
 
   try {

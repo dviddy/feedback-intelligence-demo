@@ -187,16 +187,21 @@
 
     function contextSection(snapshot, done) {
       const context = latest(snapshot.contexts);
+      const setup=inputs(contextFields,context?.data);
+      const suggestions={objectives:'Example: Reduce member effort and improve digital reliability',priorities:'Example: Digital experience and service resolution',constraints:'Example: Vendor release windows or staffing capacity',resources:'Example: Existing staff, cross-functional support, or dedicated resources',horizon:'Example: 12 months',considerations:'Example: Regulatory review, existing initiatives, dependencies'};
+      for(const [name,placeholder] of Object.entries(suggestions)){const field=setup.querySelector('[name="'+name+'"]');if(field)field.placeholder=placeholder;}
+      const example={objectives:'Reduce member effort and improve digital reliability.',priorities:'Digital experience improvement and operational efficiency.',constraints:'Existing staffing capacity and vendor release windows.',resources:'Cross-functional support; project resources to be confirmed.',horizon:'12 months',considerations:'Validate transaction outcomes and privacy requirements before intervention.'};
+      const sample=!h.institutional?button('Load fictional credit union example',()=>{for(const [name,value] of Object.entries(example)){const input=setup.querySelector('[name="'+name+'"]');if(input&&!input.value.trim())input.value=value;}},{class:'outline'}):null;
       return node('section', { class: 'planning-section', id: 'planning-context' },
-        node('h2', {}, 'Institutional context'),
+        node('h2', {}, 'Define strategic objectives'),
         paragraph(h.institutional ? 'Enter institution-specific inputs for human review. These remain working drafts.' : 'Enter fictional institutional inputs for this planning session.'),
         ...(context ? [
           note(`Current context v${context.revision}`),
           details('Review current context', labeledValues(contextFields, context.data)),
         ] : [note('Save a strategic objective to begin assessment.')]),
-        editor(context ? 'Revise institutional context' : 'Enter institutional context', [
-          inputs(contextFields, context?.data),
-        ], 'Save context', data => {
+        editor(context ? 'Revise strategic objectives' : 'Enter institutional context', [
+          ...(sample?[note('Optional example fills only empty fields; review before saving.'),sample]:[]), setup,
+        ], 'Save strategic objectives', data => {
           const saved = session.saveContext({ ...data, contextRevision: rev(context) });
           done(`Context v${saved.revision} saved. Earlier drafts require review if their context changed.`, '#planning-context summary');
         }, 'context'));
@@ -426,7 +431,7 @@
         ...(released && !h.institutional ? [window.STRATEGIC_REPORT.view({ node, button, range, printReport: h.printReport }, snapshot, model)] : []),
         ...(released && released.items.some(item=>!snapshot.available.some(row=>row.id===item.id&&row.revision===item.revision)) ? [note('Historical release preserved. One or more released revisions need fresh review before inclusion in a new release.')] : []),
         ...(scheduled.length ? [timeline(domain.timeline(released.items))] : []),
-        node('div', { class: 'plan-grid' },
+        ...(other.length||released?[node('div', { class: 'plan-grid' },
           itemList('Released · unscheduled', unscheduled.map(approvedDetails)),
           itemList('Approved · awaiting release', unreleased.map(({ id, revision }) => {
             const state = snapshot.cases[id];
@@ -439,7 +444,7 @@
           itemList('Drafts awaiting approval', other.filter(row => !row.decision)
             .map(({ proposal }) => note(`${proposal.data.name} · v${proposal.revision}`))),
           itemList('Deferred or rejected proposals', other.filter(row => row.decision && row.decision.action !== 'approve')
-            .map(({ proposal, decision }) => note(`${proposal.data.name} · v${proposal.revision} · ${disposition[decision.action]}`)))),
+            .map(({ proposal, decision }) => note(`${proposal.data.name} · v${proposal.revision} · ${disposition[decision.action]}`))))]:[cards([['Opportunities',String(model.cases.length)],['Draft initiatives','0'],['Approved','0'],['Released','0']]),note('Start by defining strategic objectives and reviewing an opportunity. Approval and release are separate decisions.')]),
         ...(snapshot.available.length && context ? [
           editor(released ? 'Review a new roadmap release' : 'Review first roadmap release', [
             paragraph('Select approved revisions and assign consecutive sequence numbers to the included items.'),
