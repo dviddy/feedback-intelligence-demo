@@ -116,3 +116,9 @@ Remaining public release gates:
 ### Candidate acceptance checklist
 
 Test from a source-only candidate preview on desktop and mobile, then sign off: launch/navigation, 12 monthly points per KPI and evidence drill-down, category and channel charts (including missing metadata), normalized trend movement and route evidence, 90-day comparison and All Data reset, top-three linked journey generation and narrow-period limitation, strategic fixed-scope receipt and revision-based decision gates, detailed feedback search/filters, report download/print, About/disclosures, and keyboard focus/overflow. Expected annual: 5,000 analyzed feedback records, 91 transfer-failure memberships, 16 missing-notification memberships and 5,769 unresolved signals. Latest 90-day and preceding comparison scopes: 1,310 and 1,253 records. Keep the current production branch as rollback until release acceptance.
+
+## ER.10A reporting toolbar refinement — 2026-12-30
+
+- Owner requested immediate period selection rather than opening a Change dates panel. Added direct All Data, 30-day, 90-day buttons, calendar period menu and one-click comparison. Custom dates or advanced comparison settings alone open the editor; applying or cancelling closes it. Quick changes retain comparison mode by using the previous equal-length window, with explicit current and comparison dates always displayed. Compare from All Data explicitly selects the latest 90 days.
+- Existing global reporting scope drives all analytics, evidence and exports; strategic fixed-receipt scope remains unchanged. The date editor preserves applied results until valid submission, rejects overlaps, and can cancel without changing the scope.
+- 45/45 focused and integration tests pass including direct selection, comparison, calendar periods, invalid custom ranges and cancellation. Browser visual verification of the refined toolbar remains pending on the separate preview. No production merge or deployment.

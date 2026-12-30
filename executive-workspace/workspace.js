@@ -57,10 +57,19 @@
               <button id="toggleBreakdown" type="button" aria-expanded="false" aria-controls="datasetCoverage">View breakdown</button>
             </div>
           </div>
-          <button id="changeDatesButton" type="button" aria-expanded="false" aria-controls="workspaceDateSlot">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><rect x="2" y="3.5" width="12" height="10.5" rx="1.5"/><path d="M5 2v3m6-3v3M2 7h12"/></svg>
-            <span>Change dates</span>
-          </button>
+          <div class="reporting-period-picker">
+            <div class="period-quick-group" role="group" aria-label="Reporting period">
+              <button type="button" data-quick-period="all" aria-pressed="true">All Data</button>
+              <button type="button" data-quick-period="30" aria-pressed="false">30 days</button>
+              <button type="button" data-quick-period="90" aria-pressed="false">90 days</button>
+            </div>
+            <select id="periodMore" aria-label="More reporting periods" aria-controls="workspaceDateSlot">
+              <option value="">More periods</option>
+              <option value="custom">Custom dates…</option>
+              <option value="advanced">Comparison settings…</option>
+            </select>
+            <button id="quickCompare" type="button" aria-pressed="false">Compare 90 days</button>
+          </div>
       </div>
       <div class="results-actions"><button id="downloadReportButton" type="button">Download Executive Report</button><button id="newAnalysisButton" type="button">Reset view</button></div>
     </div>
@@ -73,10 +82,10 @@
           <ul id="reportingPeriodLegend" class="reporting-period-legend" aria-label="Dataset distribution"></ul>
         </div>
       </div>
-        <section id="workspaceDateSlot" class="date-controls" hidden aria-labelledby="dateHeading"><h2 id="dateHeading">Date range</h2><p>Dates filter the included synthetic records.</p>
+        <section id="workspaceDateSlot" class="date-controls" hidden aria-labelledby="dateHeading"><h2 id="dateHeading">Custom reporting dates</h2><p>Choose exact dates or a custom comparison. Quick period changes use the preceding equal-length period when comparison is on.</p>
           <form id="periodForm"><div class="date-fields"><label>Selected period<select id="periodPreset"><option value="all">All Data</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="custom">Custom dates</option></select></label>
           <label>From<input id="currentStart" type="date" value="2026-07-01" disabled></label><label>Through<input id="currentEnd" type="date" value="2026-09-30" disabled></label></div>
-          <div class="date-fields"><label class="compare-check"><input id="compareEnabled" type="checkbox" disabled> Compare periods</label><label>Comparison<select id="comparisonPreset" disabled><option value="previous">Previous equal-length period</option><option value="custom">Custom comparison</option></select></label><label>From<input id="comparisonStart" type="date" value="2026-04-01" disabled></label><label>Through<input id="comparisonEnd" type="date" value="2026-06-30" disabled></label><button type="submit" class="period-apply">Apply dates</button></div></form>
+          <div class="date-fields"><label class="compare-check"><input id="compareEnabled" type="checkbox" disabled> Compare periods</label><label>Comparison<select id="comparisonPreset" disabled><option value="previous">Previous equal-length period</option><option value="custom">Custom comparison</option></select></label><label>From<input id="comparisonStart" type="date" value="2026-04-01" disabled></label><label>Through<input id="comparisonEnd" type="date" value="2026-06-30" disabled></label><button type="submit" class="period-apply">Apply dates</button><button id="cancelDates" type="button" class="period-apply">Cancel</button></div></form>
           <p id="dateStatus" role="status"></p><p id="dateError" role="alert" hidden></p>
         </section>
     </section>
@@ -1855,16 +1864,9 @@ function showBreakdown(open) {
   toggleBreakdown.textContent = open ? 'Hide breakdown' : 'View breakdown';
 }
 toggleBreakdown.addEventListener('click', () => showBreakdown(datasetCoverage.hidden));
-const changeDatesButton = document.getElementById('changeDatesButton');
 function showDateControls(open) {
   dateControls.hidden = !open;
-  changeDatesButton.setAttribute('aria-expanded', String(open));
 }
-changeDatesButton.addEventListener('click', () => {
-  const open = dateControls.hidden;
-  showDateControls(open);
-  if (open) document.getElementById('periodPreset').focus();
-});
 const workspaceViews = new Map([...document.querySelectorAll('[data-workspace-view]')].map(view => [view.dataset.workspaceView, view]));
 const legacyWorkspaces = { summaryHeading:'executive-summary', visualHeading:'visual-intelligence', intelligenceHeading:'experience-intelligence', journeySectionHeading:'journey-mapping', feedbackHeading:'detailed-feedback', aboutHeading:'about' };
 let activeWorkspace = null;
@@ -1984,6 +1986,7 @@ function reportingDateRange([start, end]) {
   return periodDateFormat.formatRange(new Date(start), new Date(end));
 }
 function renderReportingPeriod(prior) {
+  syncReportingToolbar();
   const currentRange = scope.current ? reportingDateRange(scope.current) : 'All Data';
   const comparisonRange = scope.comparison ? reportingDateRange(scope.comparison) : '';
   document.getElementById('reportingCurrentRange').textContent = currentRange;
@@ -2104,6 +2107,94 @@ function addCalendarOptions() {
   }
 }
 addCalendarOptions();
+const periodMore = document.getElementById('periodMore');
+const quickCompare = document.getElementById('quickCompare');
+const quickPeriodButtons = [...document.querySelectorAll('[data-quick-period]')];
+const samePeriod = (a,b) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
+function reportingRanges() {
+  return { '30': latestWindow(30), '90': latestWindow(90), ...calendarRanges };
+}
+function activePeriodPreset() {
+  if (!scope.current) return 'all';
+  const ranges = reportingRanges();
+  return ['30','90',...Object.keys(calendarRanges)].find(key=>samePeriod(ranges[key],scope.current)) || 'custom';
+}
+function syncReportingToolbar() {
+  const active = activePeriodPreset();
+  for (const button of quickPeriodButtons) {
+    button.setAttribute('aria-pressed',String(button.dataset.quickPeriod===active));
+    button.disabled = button.dataset.quickPeriod!=='all' && !fixture.meta.startDate;
+  }
+  periodMore.value = ['all','30','90','custom'].includes(active) ? '' : active;
+  periodMore.disabled = !fixture.meta.startDate;
+  quickCompare.disabled = !fixture.meta.startDate;
+  quickCompare.setAttribute('aria-pressed',String(Boolean(scope.comparison)));
+  quickCompare.textContent = scope.current ? (scope.comparison ? 'Comparison on' : 'Compare previous') : 'Compare 90 days';
+  quickCompare.setAttribute('aria-label',scope.current ? (scope.comparison ? 'Turn comparison off' : 'Compare previous equal-length period') : 'Compare latest 90 days with previous period');
+}
+function restorePeriodDraft() {
+  const preset = activePeriodPreset();
+  document.getElementById('periodPreset').value = preset;
+  if (scope.current) {
+    [document.getElementById('currentStart').value,document.getElementById('currentEnd').value]=scope.current;
+  }
+  document.getElementById('compareEnabled').checked = Boolean(scope.comparison);
+  const comparisonPreset = !scope.comparison || samePeriod(scope.comparison,presentation.previous(scope.current)) ? 'previous' : 'custom';
+  document.getElementById('comparisonPreset').value = comparisonPreset;
+  if (scope.comparison) {
+    [document.getElementById('comparisonStart').value,document.getElementById('comparisonEnd').value]=scope.comparison;
+  }
+  configureDates();
+}
+function commitReportingScope(next) {
+  const error = document.getElementById('dateError');
+  try { presentation.validateScope(next); }
+  catch (failure) {
+    error.textContent=failure.message; error.hidden=false;
+    showDateControls(true); syncReportingToolbar(); return false;
+  }
+  scope=next; error.hidden=true;
+  restorePeriodDraft(); showDateControls(false); refreshPeriod();
+  return true;
+}
+function selectQuickPeriod(key) {
+  const current=key==='all' ? null : reportingRanges()[key];
+  if (key!=='all' && !current) return;
+  commitReportingScope({current,comparison:current&&scope.comparison ? presentation.previous(current) : null});
+}
+function openPeriodEditor(custom) {
+  restorePeriodDraft();
+  if (custom) {
+    document.getElementById('periodPreset').value='custom';
+    configureDates();
+  }
+  document.getElementById('dateError').hidden=true;
+  showDateControls(true);
+  syncReportingToolbar();
+  document.getElementById(custom?'currentStart':'periodPreset').focus();
+}
+// Calendar and quarter choices are directly applicable; only custom editing opens the form.
+for(const option of document.getElementById('periodPreset').options) {
+  if(calendarRanges[option.value])periodMore.insertBefore(new Option(option.textContent,option.value),[...periodMore.options].find(o=>o.value==='custom'));
+}
+for(const button of quickPeriodButtons)button.addEventListener('click',()=>selectQuickPeriod(button.dataset.quickPeriod));
+periodMore.addEventListener('change',()=>{
+  const choice=periodMore.value;
+  if(choice==='custom'||choice==='advanced')openPeriodEditor(choice==='custom');
+  else if(calendarRanges[choice])selectQuickPeriod(choice);
+  else syncReportingToolbar();
+});
+quickCompare.addEventListener('click',()=>{
+  if(scope.comparison)commitReportingScope({current:scope.current,comparison:null});
+  else {
+    const current=scope.current||latestWindow(90);
+    if(current)commitReportingScope({current,comparison:presentation.previous(current)});
+  }
+});
+document.getElementById('cancelDates').addEventListener('click',()=>{
+  restorePeriodDraft();document.getElementById('dateError').hidden=true;
+  showDateControls(false);syncReportingToolbar();periodMore.focus();
+});
 function configureDates() {
   const preset = document.getElementById('periodPreset').value;
   const start = document.getElementById('currentStart'), end = document.getElementById('currentEnd');
@@ -2125,9 +2216,7 @@ document.getElementById('periodForm').addEventListener('submit', event => {
   event.preventDefault();
   const next = { current: document.getElementById('periodPreset').value === 'all' ? null : [document.getElementById('currentStart').value, document.getElementById('currentEnd').value],
     comparison: document.getElementById('compareEnabled').checked ? [document.getElementById('comparisonStart').value, document.getElementById('comparisonEnd').value] : null };
-  const error = document.getElementById('dateError');
-  try { presentation.validateScope(next); scope = next; error.hidden = true; refreshPeriod(); }
-  catch (failure) { error.textContent = failure.message; error.hidden = false; }
+  if(commitReportingScope(next))periodMore.focus();
 });
 document.getElementById('periodPreset').value = 'all';
 document.getElementById('compareEnabled').checked = false;

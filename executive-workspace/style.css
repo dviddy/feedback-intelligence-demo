@@ -2746,21 +2746,55 @@ details[open] > .journey-v2-impact-summary .journey-v2-impact-chevron { transfor
   text-underline-offset:2px;
 }
 #datasetCoverage { padding:6px 0 4px; }
-#changeDatesButton {
-  display:inline-flex;
+.reporting-period-picker {
+  display:flex;
+  flex-wrap:wrap;
   align-items:center;
-  justify-content:center;
   gap:8px;
-  min-height:44px;
-  padding:4px 10px;
-  border:1px solid #819DAD;
-  border-radius:5px;
+  min-width:0;
+}
+.period-quick-group {
+  display:inline-flex;
+  align-items:stretch;
+  padding:3px;
+  gap:2px;
+  background:#EAF0F3;
+  border:1px solid #C5D3DB;
+  border-radius:7px;
+}
+.results-toolbar .period-quick-group button {
+  min-height:34px;
+  border:1px solid transparent;
+  border-radius:4px;
   background:transparent;
-  color:inherit;
+  color:var(--navy);
+  font-size:13px;
+  padding:5px 10px;
+  white-space:nowrap;
+}
+.results-toolbar .period-quick-group button[aria-pressed="true"] {
+  background:var(--navy);
+  color:white;
+  border-color:var(--navy);
+}
+.results-toolbar .period-quick-group button[aria-pressed="false"]:not(:disabled):hover { background:#DCE7ED; }
+.reporting-period-picker select {
+  min-height:42px;
+  max-width:100%;
+  min-width:0;
+  padding:6px 9px;
+  border:1px solid #B8C9D4;
+  border-radius:5px;
+  background:var(--surface);
+  color:var(--navy);
+  font:inherit;
   font-size:13px;
   font-weight:600;
 }
-#changeDatesButton:hover { background:#E3EBF0; }
+.results-toolbar #quickCompare { white-space:nowrap; min-height:42px; color:var(--navy); }
+.results-toolbar #quickCompare[aria-pressed="true"] { background:#E3EDF0; border-color:#537A8B; color:var(--navy); }
+.reporting-period-picker button:focus-visible,.reporting-period-picker select:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+.reporting-period-picker :disabled { opacity:.5; cursor:not-allowed; }
 .reporting-period-metrics {
   display:grid;
   grid-auto-flow:column;
@@ -2835,6 +2869,10 @@ details[open] > .journey-v2-impact-summary .journey-v2-impact-chevron { transfor
 .reporting-period .date-fields label { max-width:100%; }
 @media(max-width:650px) {
   .reporting-period-header { width:100%; }
+  .reporting-period-picker { width:100%; }
+  .period-quick-group { flex:1 1 100%; }
+  .results-toolbar .period-quick-group button { flex:1; min-height:40px; padding-inline:7px; }
+  .reporting-period-picker select,#quickCompare { flex:1 1 128px; }
   .reporting-period-metrics { grid-auto-flow:row; gap:6px; }
   .reporting-period-metrics > div + div {
     border-inline-start:0;
