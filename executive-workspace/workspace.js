@@ -319,6 +319,11 @@
       homeLink.removeAttribute('data-workspace');
       homeLink.title = 'Back to homepage';
       body.querySelector('.header-note').textContent = 'Public demo · Synthetic feedback data';
+      if (snapshot.classificationReview) {
+        const note = actualDocument.createElement('p');
+        note.textContent = snapshot.classificationReview.description;
+        body.querySelector('.about-transparency').append(note);
+      }
       body.querySelector('.launch-disclosure').textContent = '5,000 synthetic feedback records · January–December 2026';
       body.querySelector('.launch-guide-steps li:nth-child(2) p').textContent = 'Open Strategic Intelligence to review evidence-backed opportunities, then use Interactive Planning to develop and release a fictional roadmap.';
     } else if (!savedReplay) {
@@ -747,7 +752,7 @@ function investigationPreviewRecord(record) {
   add(card, metadata,
     el('p', `Feedback Source: ${record.source} · Experience Touchpoint: ${record.touchpoint}`, 'row-meta'),
     el('p', record.text, 'established-record-text'), attributes);
-  if (record.trend) add(card, el('p', `Pain point: ${record.trend}`, 'row-meta'));
+  if (record.trend) add(card, el('p', `Experience theme: ${record.trend}`, 'row-meta'));
   return card;
 }
 function investigationRow(trend, identity, supportingCount, context, {leading, priority} = {}) {

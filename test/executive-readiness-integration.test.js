@@ -6,7 +6,7 @@ const vm=require('node:vm');
 const path=require('node:path');
 const root=path.join(__dirname,'..');
 const source=fs.readFileSync(path.join(root,'data/annual-synthetic.js'),'utf8');
-const snapshot=JSON.parse(source.slice(source.indexOf('{'),source.lastIndexOf('}')+1)).snapshot;
+const snapshot=require('../data/annual-classification-review').apply(JSON.parse(source.slice(source.indexOf('{'),source.lastIndexOf('}')+1)).snapshot);
 const dates=snapshot.records.map(r=>r.feedbackDate).filter(Boolean).sort();
 snapshot.meta={startDate:dates[0],endDate:dates.at(-1)};
 const projection=require('../shared-executive-projection');

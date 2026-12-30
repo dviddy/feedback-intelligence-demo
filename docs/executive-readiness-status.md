@@ -42,3 +42,14 @@ Owner approved staged executive readiness enhancements on 2026-12-29. Public dem
 - Private analyzer baseline reconciliation and shared-engine parity remain pending. No production deployment or main-branch merge.
 
 Next: ER.3 classification/coverage audit and actual desktop/mobile visual acceptance before release.
+
+## ER.3.1 classification review checkpoint — 2026-12-29
+
+- Full structural reconciliation: 5,000 unique records; flattened analysis fields match saved analysis; all 733 experience memberships reconcile bidirectionally; phrase memberships are subsets, and all unclassified signals resolve to records. This is integrity validation, not semantic validation of all 5,000 comments.
+- Reviewed all 71 Fee Explanation assignments. All 36 positive Branch comments shared generic explanation wording and described helpful employees, with no fees mentioned. All 35 remaining records explicitly mention a fee. Reviewed Employee Interaction membership for destination consistency; its existing 36 records include positive and mixed service feedback.
+- Explicit, versioned, public-only correction ER.3.1 reassigns the 36 listed IDs to Employee Interaction: Fee Explanation 71 → 35; Employee Interaction 36 → 72. In both cases the original comments, source binding, classifications for sentiment/effort/priority, unclassified signals, phrase memberships and linked journey evidence stay unchanged. No new analytical or AI classification requests. Baseline and record-evidence guards prevent replay on another dataset.
+- Correction was applied upon public demo startup, before projection or evidence rendering; About and executive report disclose the correction. Experience theme label no longer implies every assigned theme is a pain point.
+- All 20 focused and integration tests passed, including public startup harness, report byte generation, current/prior KPI and evidence reconciliation, all four protected Journey V2 hashes and original fixture Git blob hash. Top three established trends remain unchanged; strategic numerator evidence and original quotes remain unchanged.
+- Remaining YELLOW: semantic audit of other theme memberships and unclassified signals, actual desktop/mobile and PDF visual verification, reconciliation with the current private analyzer classification/export engine. Journey selection currently ranks themes including positive experiences; review friction-specific ranking and outcome coverage in ER.5. No private or production updates.
+
+Next: ER.4 ranked drivers and channel/experience visualization with explicit sentiment and denominators; expand classification review before production acceptance.

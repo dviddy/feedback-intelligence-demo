@@ -78,7 +78,7 @@
             return {...j,stages,supportingRecordCount:distinct(stages.flatMap(s=>s.recordIds)).length};
         }).filter(j=>j.supportingRecordCount);
         const unclassified=snapshot.unclassified.filter(s=>selected.has(s.recordId));
-        return {meta:snapshot.meta,records,scope,establishedPresence,established,topTrends:established,emerging,movement,comparisonAvailable,
+        return {meta:snapshot.meta,classificationReview:snapshot.synthetic===true?snapshot.classificationReview:undefined,records,scope,establishedPresence,established,topTrends:established,emerging,movement,comparisonAvailable,
             periodTotals:{current:records.length,comparison:prior.length},
             summary:{total:records.length,sentiment:countBy('sentiment',['Positive','Neutral','Negative']),effort:countBy('effort',['Low','Medium','High']),
                 priority:countBy('priority',['Low','Medium','High']),eligibleDigital:eligible.length,migrated:migrated.length,established:established.length,emerging:emerging.length},
