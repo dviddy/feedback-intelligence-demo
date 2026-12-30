@@ -13,7 +13,7 @@
       : 'Unavailable';
   }
 
-  function journeySection({ journey, period, opportunity, scenario }) {
+  function journeySection({ journey, period, opportunity, scenario }, institutional) {
     const { population, outcomes, assistance, attempts, channelChanges, timeToResolution } = journey;
     const outcomeSummary = (label, dimension, value) => {
       const total=population.episodes.value, known=dimension.knownCount.value;
@@ -67,7 +67,7 @@
       improvement: recommendation ? {
         action: recommendation.proposedImprovement,
         qualification: `${opportunity.evidenceScope === 'recurring' ? 'Recurring evidence supports a hypothesis' : 'Limited evidence from one member journey'}. Root cause requires validation. Support: ${opportunity.evidenceStrength.supportingJourneyCount} journeys, ${opportunity.evidenceStrength.supportingObservationCount} observations. Suggested owner: ${recommendation.suggestedBusinessOwner}.`,
-        quote: source.quote, recordId: source.recordId, sourceLabel: source.sourceLabel,
+        ...(!institutional && source ? {quote: source.quote, recordId: source.recordId, sourceLabel: source.sourceLabel} : {}),
       } : null,
       financial: results ? [
         `User-entered assumptions: ${Number(assumptions.monthlyVolume)} eligible contacts per month, USD ${Number(assumptions.costPerContact)} per contact, ${Number(assumptions.reductionPercent)}% hypothetical reduction.`,
@@ -77,7 +77,7 @@
     };
   }
 
-  function build(data, { currentLabel = 'All Data', comparison = null, journeys = [], journeysV2 = [], journeyRecords = [], coverage = null, generatedAt = new Date(), institutional = false } = {}) {
+  function build(data, { currentLabel = 'All Data', comparison = null, journeys = [], journeysV2 = [], journeyRecords = [], coverage = null, generatedAt = new Date(), institutional = false, strategicReference = null } = {}) {
     if (!data.summary.total) throw new Error('No feedback in the selected period. Choose a period with records.');
     const byId = new Map([...data.records, ...journeyRecords].map(row => [row.id, row]));
     const evidence = ids => institutional ? [] : ids.map(id => byId.get(id)).filter(Boolean).map(row => ({ record: row.id, quote: row.text,
@@ -107,7 +107,7 @@
         highEffortCount:supporting.filter(r=>r.effort==='High').length,highPriorityCount:row.highPriorityCount,
         description:institutional ? 'Established Trend - selected-period feedback.' : 'Established Trend - selected-period synthetic feedback.',evidence:evidence(row.evidenceIds).slice(0,2) };
     });
-    const movementItems = data.movement.slice(0,8).map(row=>({ name:row.name,
+    const movementItems = (data.decisionVisuals?.normalizedMovement || data.movement).slice(0,8).map(row=>({ name:row.name,
       classification:['Increasing','Stable','Decreasing'].includes(row.label)?row.label.toLowerCase():row.label,
       current:{supportingRecordCount:row.currentCount,totalRecordCount:data.periodTotals.current,prevalence:row.currentPrevalence},
       comparison:{supportingRecordCount:row.comparisonCount,totalRecordCount:data.periodTotals.comparison,prevalence:row.comparisonPrevalence},
@@ -123,7 +123,24 @@
       phrases:institutional ? [] : row.phrases.slice(0,3).map(p=>({text:p.phrase,count:p.count})),evidence:evidence(row.recordIds).slice(0,1)}));
     const appendix = [...new Map([...topTrends,...movementItems,...emerging,...journeyItems,...language]
       .flatMap(row=>row.evidence).map(row=>[row.record,row])).values()];
-    return {institutional,metadata:{generatedAt:new Date(generatedAt).toISOString(),total:k.total,
+    const v=data.decisionVisuals;
+    const rank=(rows,key)=>rows.slice(0,6).map(row=>({name:row.name,count:row[key].length,total:row.recordIds.length}));
+    const matrix=v?.channelMatrix;
+    // Compact report snapshot: choose most observed categories and validated channels; retain unavailable column.
+    const columns=matrix ? matrix.columns.filter(c=>c.name!=='Unavailable').slice(0,5).concat(matrix.columns.filter(c=>c.name==='Unavailable')) : [];
+    const decisionCharts=v?{
+      negative:rank(v.negativeDrivers,'negativeIds'),positive:rank(v.positiveDrivers,'positiveIds'),
+      monthly:data.monthlyTrend?.buckets.map(b=>({month:b.month,total:b.recordIds.length,counts:b.counts.map(c=>c.length)}))||[],
+      monthlyEarlier:data.monthlyTrend?.earlier||0,monthlyUndated:data.monthlyTrend?.undated||0,
+      matrix:{columns:columns.map(c=>c.name),unknown:matrix.unknownIds.length,rows:matrix.rows.slice(0,6).map(row=>({name:row.name,cells:columns.map(col=>{const cell=row.cells[matrix.columns.indexOf(col)];return {negative:cell.negativeIds.length,total:cell.recordIds.length};})}))},
+      routes:v.routes.slice(0,8).map(row=>({name:row.origin+' to '+row.destination,count:row.recordIds.length})),routeCount:v.routes.length,paired:v.pairedIds.length,migrated:v.migratedIds.length
+    }:null;
+    const strategicBrief=strategicReference ? {period:period(strategicReference.evidenceReceipt.current),items:strategicReference.cases.map(item=>({title:item.title,impact:item.impact,question:item.question,next:item.next}))} : null;
+    const decisionBrief=decisionCharts?{
+      negative:decisionCharts.negative[0]||null,positive:decisionCharts.positive[0]||null,
+      comparison:comparison?.summary.total ? {total:comparison.summary.total,changes:[['Negative sentiment',k.negative,comparison.summary.sentiment.Negative],['High effort',k.highEffort,comparison.summary.effort.High],['High priority',k.highPriority,comparison.summary.priority.High],['Positive sentiment',data.summary.sentiment.Positive,comparison.summary.sentiment.Positive]].map(([name,current,prior])=>({name,current,prior,pp:100*(current/k.total-prior/comparison.summary.total)}))} : null
+    }:null;
+    return {institutional,decisionCharts,decisionBrief,strategicBrief,metadata:{generatedAt:new Date(generatedAt).toISOString(),total:k.total,
       period:{...period(data.scope.current || [data.meta.startDate,data.meta.endDate]),dated:data.records.filter(row=>row.date).length,undated:data.records.filter(row=>!row.date).length},
       periodSelection:{currentLabel,currentRange:period(data.scope.current),comparisonRange:period(data.scope.comparison),
         coverage:coverage || {datedRecordCount:data.records.length,totalRecordCount:data.records.length,undatedRecordCount:0}},
@@ -133,7 +150,7 @@
         experienceConcentration:data.established.slice(0,5).map(row=>({name:row.name,count:row.count})),categories:[]},
       topTrends,trendMovement:{periods:data.comparisonAvailable?{current:period(data.scope.current),comparison:period(data.scope.comparison)}:null,items:movementItems},
       classificationTotals:classification(data),emergingExperiences:{status:'ready',items:emerging},digitalAssisted:migration(data),
-      journeys:journeyItems,journeysV2:journeysV2.map(journeySection),recurringLanguage:language,evidence:appendix,
+      journeys:journeyItems,journeysV2:journeysV2.map(row=>journeySection(row,institutional)),recurringLanguage:language,evidence:appendix,
       methodology:(institutional ? 'Approved institutional report. Raw feedback quotations and recurring phrases are excluded from delivery. ' : journeysV2.length ? 'Synthetic demo. Feedback content is precomputed and synthetic; no institution data or live analysis is included. '
         : 'Synthetic demo. All content is precomputed synthetic feedback; no institution data or live analysis is included. ')
         + 'Metrics, rankings, classifications and evidence are the shared selected-period validated projections. Emerging Experiences remain provisional. Unclassified signal counts describe signal dispositions. Digital eligibility includes the historical digital-touchpoint rule and a separately disclosed friction-qualified measure where available. Date comparisons are descriptive. '

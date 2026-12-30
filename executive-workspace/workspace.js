@@ -2215,7 +2215,10 @@ document.getElementById('downloadReportButton').addEventListener('click', () => 
   try {
     const provenance = journeyModel.project(journeyFixture, scope.current);
     const generatedName = document.querySelector('#generatedJourneyMap:not([hidden])') ? document.querySelector('#journeyDisplay h4')?.textContent : null;
+    let strategicReference = null;
+    if(strategic && root.STRATEGIC_INTELLIGENCE) { try { strategicReference=root.STRATEGIC_INTELLIGENCE.build(snapshot,strategic); } catch { /* Do not substitute unreconciled strategic evidence. */ } }
     const model = window.FeedbackDemoReport.build(data, {
+      strategicReference,
       currentLabel: document.getElementById('activePeriod').textContent,
       comparison: scope.comparison ? presentation.project(fixture, languageConfig, {current:scope.comparison,comparison:null}) : null,
       journeys: data.journeys.filter(row => row.name === generatedName).map(row => ({ painPoint:row.name,name:row.title,recordIds:[...new Set(row.stages.flatMap(stage=>stage.recordIds))],stages:row.stages.map(stage=>({stageLabel:stage.label,recordIds:stage.recordIds,effort:{High:stage.highEffort},priority:{High:stage.highPriority}})) })),

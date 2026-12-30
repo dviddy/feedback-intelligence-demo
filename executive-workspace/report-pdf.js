@@ -152,13 +152,35 @@
         text('GENERATED', M, 503, 9, true, neutral);
         text(new Date(model.metadata.generatedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC', M, 528, 13);
         text(model.institutional ? 'Approved institutional feedback - reviewed delivery copy' : 'Synthetic feedback - precomputed analysis', M, 675, 11, true, blue);
+        // Leadership decision brief: observations, questions and explicit limitations.
+        if(model.decisionBrief){
+            start('Leadership Decision Brief');
+            const b=model.decisionBrief, k=model.executiveSummary;
+            paragraph(`${k.total.toLocaleString('en-US')} analyzed feedback records | ${period(model.metadata.period)}`,{bold:true,ink:blue});
+            heading('Key feedback signals');
+            paragraph(`Negative sentiment: ${k.negative}/${k.total} (${k.negativePercent}%); High effort: ${k.highEffort}/${k.total} (${k.highEffortPercent}%); High priority: ${k.highPriority}/${k.total} (${k.highPriorityPercent}%).`,{size:10});
+            const positive=model.charts.sentiment.find(row=>row.name==='Positive')?.count||0;
+            paragraph(`Positive sentiment: ${positive}/${k.total} (${(100*positive/k.total).toFixed(1)}%).`,{size:10});
+            heading('What leadership should examine');
+            if(b.negative)paragraph(`Leading negative category: ${b.negative.name} - ${b.negative.count} of ${b.negative.total} category records (${(100*b.negative.count/b.negative.total).toFixed(1)}%). Review underlying feedback and validate operational friction before intervention.`);
+            if(b.positive)paragraph(`Leading positive category: ${b.positive.name} - ${b.positive.count} of ${b.positive.total} category records (${(100*b.positive.count/b.positive.total).toFixed(1)}%). Investigate which service practices can be sustained.`);
+            if(b.comparison){
+                heading('Selected-period movement');
+                paragraph(`Current ${k.total} records; prior ${b.comparison.total} records. Changes are percentage points of analyzed feedback, not performance verdicts.`,{size:9});
+                for(const row of b.comparison.changes)paragraph(`${row.name}: ${row.pp>=0?'+':''}${row.pp.toFixed(2)} pp | current ${row.current}/${k.total}; prior ${row.prior}/${b.comparison.total}`,{size:10,after:3});
+            } else paragraph('Comparison not selected or insufficient evidence; no directional claim is made.',{size:9,ink:neutral});
+            heading('Leadership decisions requested');
+            paragraph('Choose which observed friction warrants investigation, assign a responsible reviewer, and define the operating data needed to validate root cause. Set baselines and success measures only after verification.');
+            paragraph('No business case, target, approval or financial benefit is inferred from feedback alone. These observations are not CSAT, CES or population-level performance rates.',{size:9,ink:neutral});
+        }
         // Summary
         start('Executive Summary');
         const k = model.executiveSummary;
         const metrics = [
             ['Total Feedback', k.total.toLocaleString('en-US'), blue], ['Negative Experience', `${k.negativePercent}%`, REPORT_COLORS.negative],
             ['High Effort', `${k.highEffort}`, REPORT_COLORS.effort], ['High Priority', `${k.highPriority}`, REPORT_COLORS.priority],
-            ['Digital to Assisted', k.digitalAssistedPercent === null ? 'N/A' : `${k.digitalAssistedPercent}%`, REPORT_COLORS.migration]
+            ['Digital to Assisted', k.digitalAssistedPercent === null ? 'N/A' : `${k.digitalAssistedPercent}%`, REPORT_COLORS.migration],
+            ['Positive Sentiment', `${model.charts.sentiment.find(row=>row.name==='Positive')?.count ?? 0}`, REPORT_COLORS.positive]
         ];
         for (const [i, [label, value, ink]] of metrics.entries()) {
             const col = i % 3, row = Math.floor(i / 3), x = M + col * 172, top = 119 + row * 90;
@@ -171,6 +193,60 @@
         bars('Sentiment Mix', model.charts.sentiment, k.total, 3, item => ({
             Negative: REPORT_COLORS.negative, Positive: REPORT_COLORS.positive, Neutral: REPORT_COLORS.neutral
         })[item.name] || blue);
+        if(model.decisionCharts){
+            const dc=model.decisionCharts;
+            start('Monthly Experience Trends');
+            paragraph('Each bar uses the selected month denominator; 100% is the fixed scale. Values below bars are numerator / denominator. N/A means no records.',{size:9});
+            if(dc.monthlyEarlier||dc.monthlyUndated)paragraph(`Chart shows up to 12 calendar months; ${dc.monthlyEarlier} earlier months and ${dc.monthlyUndated} undated selected records are not in the chart.`,{size:9});
+            if(!dc.monthly.length)paragraph('No eligible dated records.');
+            for(const [i,label,ink] of [[0,'Negative sentiment',REPORT_COLORS.negative],[1,'High effort',REPORT_COLORS.effort],[2,'High priority',REPORT_COLORS.priority],[3,'Positive sentiment',REPORT_COLORS.positive]]){
+                if(!dc.monthly.length)break;
+                ensure(125,'Monthly Experience Trends');sub(label);
+                const cw=CONTENT/dc.monthly.length, h=52, top=y+13;
+                for(const [j,b] of dc.monthly.entries()){
+                    const x=M+j*cw, n=b.counts[i], share=b.total?n/b.total:0;
+                    rect(x+cw*.18,top,cw*.64,h,REPORT_COLORS.chartTrack);
+                    if(b.total&&n)rect(x+cw*.18,top+h-h*share,cw*.64,h*share,ink);
+                    text(b.total?(100*share).toFixed(1)+'%':'N/A',x+2,top-3,7.2,true);
+                    text(b.month.slice(2),x+2,top+h+12,7.2,false,neutral);
+                    text(`${n}/${b.total}`,x+2,top+h+23,7.2,false,neutral);
+                }
+                y=top+h+39;
+            }
+            start('Experience Drivers');
+            paragraph('Ranked by selected feedback count within each sentiment. Bars use a common count scale; shares use each category total.',{size:9});
+            const max=Math.max(1,...dc.negative.map(r=>r.count),...dc.positive.map(r=>r.count));
+            for(const [title,rows,ink] of [['Negative feedback drivers',dc.negative,REPORT_COLORS.negative],['Positive feedback drivers',dc.positive,REPORT_COLORS.positive]]){
+                heading(title);
+                for(const r of rows){
+                    ensure(33,title);text(r.name,M,y,10,true);text(`${r.count}/${r.total} (${(100*r.count/r.total).toFixed(1)}%)`,W-M-105,y,9,false,neutral);
+                    y+=6;rect(M,y,CONTENT,6,REPORT_COLORS.chartTrack);rect(M,y,CONTENT*r.count/max,6,ink);y+=21;
+                }
+                if(!rows.length)paragraph('No matching evidence.');
+            }
+            start('Channel Friction Snapshot');
+            paragraph('Top six observed categories and top five validated touchpoints, plus unavailable if present. Negative share within each cell; multi-touchpoint records may overlap. Cells with fewer than five records are unshaded.',{size:9});
+            paragraph(`${dc.matrix.unknown} of ${model.metadata.total} records have unavailable touchpoint evidence. Dash indicates no cell records; values below shares are negative / total.`,{size:9});
+            if(dc.matrix.columns.length&&dc.matrix.rows.length){
+                const nameW=132,cw=(CONTENT-nameW)/dc.matrix.columns.length,headerH=54,rowH=48;
+                ensure(headerH+dc.matrix.rows.length*rowH+15,'Channel Friction Snapshot');
+                rect(M,y,CONTENT,headerH,lightBlue);
+                text('Category',M+5,y+18,9,true);
+                dc.matrix.columns.forEach((c,i)=>wrap(c,cw-8,8).slice(0,4).forEach((l,k)=>text(l,M+nameW+i*cw+4,y+12+k*10,8,true)));
+                y+=headerH;
+                for(const row of dc.matrix.rows){
+                    rect(M,y,nameW,rowH,lightBlue);
+                    wrap(row.name,nameW-10,9).slice(0,3).forEach((l,i)=>text(l,M+5,y+14+i*11,9,true));
+                    row.cells.forEach((c,i)=>{
+                        const x=M+nameW+i*cw;const share=c.total?c.negative/c.total:0;
+                        const fill=c.total>=5?[1-.19*share,.98-.42*share,.97-.35*share]:[.98,.98,.98];
+                        rect(x+1,y+1,cw-2,rowH-2,fill);
+                        text(c.total?(100*share).toFixed(0)+'%':'-',x+5,y+19,10,true);
+                        if(c.total)text(`${c.negative}/${c.total}`,x+5,y+34,8,false,neutral);
+                    });y+=rowH;
+                }
+            } else paragraph('No touchpoint evidence available.');
+        }
         // Visuals
         start('Experience Concentration'); bars(model.classificationTotals ? 'Established Experiences - Distinct Records' : 'Leading Experience Categories', model.classificationTotals ? (model.charts.experienceConcentration || []) : model.charts.categories, k.total);
         heading('What this report covers');
@@ -207,12 +283,12 @@
             paragraph(`Current: ${period(model.trendMovement.periods.current)}. Comparison: ${period(model.trendMovement.periods.comparison)}.`, { size: 9, ink: neutral });
             if (!model.trendMovement.items.length) paragraph('No recurring experiences were available for this comparison.');
             for (const item of model.trendMovement.items) {
-                ensure(160, 'Trend Movement'); sub(`${item.name} - ${item.classification}`, movementColor(item.classification));
+                ensure(160, 'Trend Movement'); paragraph(`${item.name} - ${item.classification}`, {bold:true,size:11,after:5});
                 paragraph(`Current ${item.current.supportingRecordCount}/${item.current.totalRecordCount} (${item.current.prevalence === null ? 'N/A' : (100 * item.current.prevalence).toFixed(1) + '%'})  |  Comparison ${item.comparison.supportingRecordCount}/${item.comparison.totalRecordCount} (${item.comparison.prevalence === null ? 'N/A' : (100 * item.comparison.prevalence).toFixed(1) + '%'})`, { size: 9, after: 2 });
-                if (item.percentageChange !== null) paragraph(`${item.percentageChange.toFixed(1)}% count change; ${item.prevalencePointChange?.toFixed(1) ?? 'N/A'} percentage-point prevalence change.`, { size: 9, ink: neutral, after: 8 });
-                const max = Math.max(1, item.current.supportingRecordCount, item.comparison.supportingRecordCount);
-                text('Current', M, y, 8, false, neutral); rect(M + 75, y - 7, 210 * item.current.supportingRecordCount / max, 7, movementColor(item.classification)); y += 15;
-                text('Comparison', M, y, 8, false, neutral); rect(M + 75, y - 7, 210 * item.comparison.supportingRecordCount / max, 7, REPORT_COLORS.comparison); y += 20;
+                paragraph(`${item.percentageChange===null?'Count change unavailable':item.percentageChange.toFixed(1)+'% count change'}; ${item.prevalencePointChange?.toFixed(2) ?? 'N/A'} percentage-point prevalence change (bars use prevalence).`, { size: 9, ink: neutral, after: 8 });
+                const max = Math.max(.000001, ...model.trendMovement.items.flatMap(row=>[row.current.prevalence||0,row.comparison.prevalence||0]));
+                text('Current', M, y, 8, false, neutral); rect(M + 75, y - 7, 210 * (item.current.prevalence||0) / max, 7, blue); y += 15;
+                text('Comparison', M, y, 8, false, neutral); rect(M + 75, y - 7, 210 * (item.comparison.prevalence||0) / max, 7, REPORT_COLORS.comparison); y += 20;
                 if (item.evidence[0]) quote(item.evidence[0]);
             }
         }
@@ -247,9 +323,25 @@
                 paragraph(row.quote, {size:9, after:5});
             }
         }
+        if(model.decisionCharts){
+            const dc=model.decisionCharts;
+            heading('Validated paired routes');
+            paragraph(`${dc.paired} of ${dc.migrated} migrated records have explicit origin/destination pairs. Showing up to eight of ${dc.routeCount} routes. Routes may overlap; no inferred sequences.`,{size:9});
+            bars('Explicit origin to destination',dc.routes,dc.migrated,8,()=>REPORT_COLORS.migration);
+        }
         if (d.origins.length) bars('Digital Origins', d.origins, d.eligible, 4);
         if (d.destinations.length) bars('Assisted Destinations', d.destinations, d.migrated, 4, () => REPORT_COLORS.migration);
         if (d.drivers.length) { heading('Migration-Driving Experiences'); paragraph(d.drivers.map(x => `${x.name} (${x.count})`).join('  |  ')); }
+        if(model.strategicBrief){
+            start('Strategic Decision Questions');
+            paragraph(`Fixed reconciled evidence scope: ${period(model.strategicBrief.period)}. This independent receipt does not change with selected analytics dates. No planning approvals, targets, or roadmap commitments are asserted.`,{size:10,ink:neutral});
+            for(const item of model.strategicBrief.items){
+                ensure(155,'Strategic Decision Questions');paragraph(item.title,{bold:true,size:11,after:5});
+                paragraph(item.impact,{bold:true});
+                paragraph(item.question);
+                paragraph('Proposed investigation: '+item.next,{size:9});
+            }
+        }
         // Journeys
         start('Journey Opportunities');
         const journeysV2 = model.journeysV2 || [];
@@ -282,7 +374,7 @@
             if (journey.improvement) {
                 const { action, qualification, quote, recordId, sourceLabel } = journey.improvement;
                 section('Primary Improvement Opportunity', [
-                    `Proposed improvement: ${action}`, qualification, `"${quote}"`, `${sourceLabel} | Evidence ID: ${recordId}`,
+                    `Proposed improvement: ${action}`, qualification, ...(!model.institutional && quote ? [`"${quote}"`, `${sourceLabel} | Evidence ID: ${recordId}`] : []),
                 ]);
             } else {
                 section('Primary Improvement Opportunity', ['No opportunity qualified in the selected period.']);

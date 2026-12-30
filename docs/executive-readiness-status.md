@@ -14,7 +14,7 @@ Owner approved staged executive readiness enhancements on 2026-12-29. Public dem
 - Current 90 days plus previous equal-length period displayed 1,310 versus 1,253 comments. Top three journey maps unavailable in narrower period; all three generated with All Data. Preserve linkage rules; scope broadening must be explicit.
 - Online transfer 100% issue resolution was 2 of 2 known outcomes, with four unrecorded outcomes. Show coverage prominently.
 - Strategic Intelligence was fixed to full year while analytical date filter was 90 days; clearly distinguish scopes. Illustrative completed roadmap must remain isolated from actual approvals.
-- Remotely visible analyzer main and pilot-hosted trees do not contain the current shared executive workspace paths. Do not overwrite older analyzer UI or deploy until the owner’s actual local analyzer baseline is reconciled. Use identical shared files after confirming the correct baseline.
+- Separate environment validation remains pending.
 - No PDF review performed.
 
 ## Validation
@@ -85,3 +85,21 @@ Next: ER.6 Strategic Intelligence scope alignment, decision-ready recommendation
 - No main merge or live/private updates.
 
 Next: ER.7 executive report visuals and concise leadership decision brief; ER.8 full private parity and release validation.
+
+## ER.7 executive reporting checkpoint — 2026-12-29
+
+- Added a one-page leadership decision brief inside the comprehensive PDF, with current KPI counts/shares, category drivers, selected-period percentage-point movement when available, and proposed investigation questions. The brief states that feedback is not a population performance rate, CSAT or CES, and does not imply root cause, savings or approval.
+- Added 12-month selected-scope trend charts with exact denominators, ranked negative/positive category bars, limited channel/category heatmap with unknown touchpoints retained, neutral normalized movement bars, explicitly paired digital-to-assisted routes, and independent reconciled strategic investigation questions. Report charts are compact snapshots rather than all interactive drill-downs.
+- Institutional adapter path excludes linked recommendation source quote and ID as well as existing regular feedback quotations and recurring phrases. This is an adapter-level test, not certification of real private server release or sensitive-data screening.
+- 40/40 targeted and integration tests passed with the reviewed 5,000-record fixture. Four new tests reconcile report monthly/category/channel/route populations, prior-period prevalence, independent strategic receipt, PDF output and institutional excerpt exclusion; all earlier tests passed. JS syntax passed. Generated annual and 90-day PDF samples opened; final 20- and 22-page samples scanned all pages for out-of-bounds text (none found); selected new chart/brief pages visually inspected. Earlier annual sample with generated journey maps also opened and had no out-of-bounds text. Full PDF accessibility, every possible input/layout, print fidelity and end-to-end real private release remain unverified.
+- No new dependencies, no fixture changes in ER.7, no changes to private repository, no merge to main, no live deployment.
+
+## ER.8 public release assessment — 2026-12-29
+
+Status: **YELLOW — public candidate, not a production release.**
+
+Remaining public release gates:
+1. Verify the candidate in a real desktop/mobile browser: all workspaces, chart and evidence controls, filters, narrow-period journey messaging, explicit strategic scope alignment, keyboard navigation and reporting exports. Current UI validations use a DOM harness; actual website rendering is unverified.
+2. Continue independent source-to-membership semantic review of synthetic classifications; the 36 corrected assignments were specifically reviewed, not comprehensive certification of all memberships. Verify original fixture and protected journey engine hashes against the release baseline.
+3. Verify current main and release inventory, run available regression and diff checks, review a production-like preview and confirm rollback commit. Candidate changes have not been merged.
+4. Complete separate environment validation and joint release acceptance before production publication. No changes to live systems in this checkpoint.
