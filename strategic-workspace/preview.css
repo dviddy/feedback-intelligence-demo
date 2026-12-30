@@ -488,3 +488,6 @@ textarea { resize: vertical; }
 .strategic-body { background:var(--warm); color:var(--ink); padding-block:1rem; }
 .strategic-body .shell { width:100%; }
 .record-evidence { margin-block:.75rem; }
+
+.card-question{margin:8px 0;color:var(--ink);font-size:.9rem;font-weight:600;line-height:1.45}
+.card-limitation{font-size:.78rem;line-height:1.45;color:var(--muted);margin:5px 0 9px}

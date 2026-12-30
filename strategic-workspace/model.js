@@ -64,6 +64,7 @@
                     evidenceStrength: { supportingRecordCount: observations.length },
                     recommendation: { proposedImprovement: opportunity.suggestion },
                     potentialContributingFactor: { statement: 'Cause not established by feedback.' } },
+                impactCounts:{ numerator: observations.length, denominator: denominator.length },
                 population, contextEvidence: [], decision: { disposition: 'pending', status: 'Awaiting human review', rationale: 'No leadership decision recorded.' },
             };
         });

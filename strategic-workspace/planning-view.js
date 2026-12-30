@@ -65,7 +65,7 @@
       }
       const decision = decisionFor(state, rev(latest(state.proposals)));
       if (last?.action === 'select' && decision) {
-        return status('Initiative ' + disposition[decision.action].toLowerCase(),
+        return status('Initiative ' + disposition[decision.action].toLowerCase() + (h.institutional ? ' (draft)' : ' (simulated)'),
           decision.action === 'approve' ? 'approved-scheduled' : 'deferred');
       }
       return status(actions[last?.action] ?? 'Awaiting human review', last?.action === 'defer' ? 'deferred' : '');
@@ -74,9 +74,11 @@
     function opportunityBadge(item, snapshot) {
       const state = snapshot.cases[item.id];
       const proposal = latest(state.proposals);
-      if (proposal && latest(snapshot.releases)?.items.some(row => row.id === item.id && row.revision === proposal.revision)) {
-        return status('Released to roadmap', 'approved-scheduled');
-      }
+      const approved=proposal&&decisionFor(state,proposal.revision)?.action==='approve';
+      const eligible=snapshot.available.some(row=>row.id===item.id&&row.revision===proposal?.revision);
+      const released=latest(snapshot.releases)?.items.find(row=>row.id===item.id);
+      if(released && released.revision===proposal?.revision && eligible) return status(h.institutional?'Roadmap draft':'Released (simulated)', 'approved-scheduled');
+      if(approved&&!eligible)return status(released?'Historical release · review required':'Historical approval · review required','deferred');
       return badge(state, latest(snapshot.contexts));
     }
 
@@ -399,11 +401,11 @@
         .filter(row => row.proposal.timing === 'Unscheduled') ?? [];
       const unreleased = snapshot.available.filter(row =>
         !released?.items.some(item => item.id === row.id && item.revision === row.revision));
-      const other = Object.values(snapshot.cases).flatMap(state => {
+      const other = Object.entries(snapshot.cases).flatMap(([id,state]) => {
         const proposal = latest(state.proposals);
         if (!proposal) return [];
         const decision = decisionFor(state, proposal.revision);
-        return [{ proposal, decision }];
+        return [{ proposal, decision, historical:decision?.action==='approve'&&!snapshot.available.some(row=>row.id===id&&row.revision===proposal.revision) }];
       });
       const candidates = snapshot.available.map(({ id, revision }) => {
         const state = snapshot.cases[id];
@@ -422,6 +424,7 @@
           : note('No roadmap release in this session. Approval and release are separate decisions.'),
         ...(released && h.institutional ? [h.reviewExport ? window.STRATEGIC_REPORT.view({ node, button, range, reviewExport: revision => h.reviewExport({ kind: 'strategic', revision, actions: session.actions() }) }, snapshot, model) : note('Use the authenticated reviewed report delivery workflow.')] : []),
         ...(released && !h.institutional ? [window.STRATEGIC_REPORT.view({ node, button, range, printReport: h.printReport }, snapshot, model)] : []),
+        ...(released && released.items.some(item=>!snapshot.available.some(row=>row.id===item.id&&row.revision===item.revision)) ? [note('Historical release preserved. One or more released revisions need fresh review before inclusion in a new release.')] : []),
         ...(scheduled.length ? [timeline(domain.timeline(released.items))] : []),
         node('div', { class: 'plan-grid' },
           itemList('Released · unscheduled', unscheduled.map(approvedDetails)),
@@ -432,6 +435,7 @@
               decision: decisionFor(state, revision),
             });
           })),
+          itemList('Historical approvals · review required', other.filter(row=>row.historical).map(({proposal})=>note(`${proposal.data.name} · v${proposal.revision} · not eligible for a new release`))),
           itemList('Drafts awaiting approval', other.filter(row => !row.decision)
             .map(({ proposal }) => note(`${proposal.data.name} · v${proposal.revision}`))),
           itemList('Deferred or rejected proposals', other.filter(row => row.decision && row.decision.action !== 'approve')

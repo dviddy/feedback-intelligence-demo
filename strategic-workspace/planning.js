@@ -274,8 +274,16 @@
 
     function candidates() {
       return Object.entries(cases).flatMap(([id, state]) => {
-        const decision = state.decisions.findLast(row => row.action === 'approve');
-        return decision ? [{ id, revision: decision.proposalRevision }] : [];
+        const proposal = currentProposal(state), assessment = currentAssessment(state), investigation = currentInvestigation(state);
+        const decision = proposal && decisionFor(state, proposal.revision);
+        const measure = currentMeasure(state);
+        const current = decision?.action === 'approve' && applicable(decision) &&
+          applicable(proposal.pin) && applicable(assessment) && assessment.action === 'select' &&
+          assessment.revision === proposal.pin.assessmentRevision &&
+          applicable(investigation) && investigation.revision === proposal.pin.investigationRevision &&
+          assessment.investigationRevision === investigation.revision &&
+          applicable(measure) && measure.proposalRevision === proposal.revision && measure.revision === decision.measureRevision;
+        return current ? [{ id, revision: proposal.revision }] : [];
       });
     }
     function release(input) {

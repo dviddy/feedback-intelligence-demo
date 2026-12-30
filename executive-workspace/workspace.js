@@ -232,7 +232,7 @@
         <button id="nextFeedback" type="button" class="feedback-control">Next</button>
       </div>
     </section>
-    <section data-workspace-view="strategic-intelligence" hidden aria-labelledby="strategicWorkspaceHeading"><h2 id="strategicWorkspaceHeading" tabindex="-1">Strategic Intelligence</h2><div id="strategicWorkspaceHost"></div></section>
+    <section data-workspace-view="strategic-intelligence" hidden aria-labelledby="strategicWorkspaceHeading"><h2 id="strategicWorkspaceHeading" tabindex="-1">Strategic Intelligence</h2><div id="strategicScopeNotice"></div><div id="strategicWorkspaceHost"></div></section>
     <section data-workspace-view="about" hidden class="about-section" aria-labelledby="aboutHeading">
       <header class="about-hero">
         <p class="about-eyebrow">About Feedback Intelligence</p>
@@ -1884,6 +1884,24 @@ function restoreWorkspaceRoute(route, force = false) {
   if (showThemes && document.getElementById('visualCanvas').dataset.view !== 'phrases') renderVisual('phrases');
   if (force || key !== activeWorkspace) activateWorkspace(key);
 }
+function renderStrategicScope() {
+  const target=document.getElementById('strategicScopeNotice');
+  target.replaceChildren();
+  if(!strategic)return;
+  const section=el('section',undefined,'strategic-scope-notice');
+  add(section,el('h3','Evidence scope'),el('p',`Strategic planning uses the reconciled whole-dataset receipt: ${format(fixture.records.length)} feedback records · ${dateLabel(null)}. Planning drafts and released revisions remain bound to this receipt.`));
+  if(scope.current){
+    add(section,el('p',`Other analytics: ${dateLabel(scope.current)} · ${format(data.summary.total)} selected records${scope.comparison?' · comparison '+dateLabel(scope.comparison):''}. Those filters do not redefine strategic opportunities or change planning decisions.`));
+    const align=el('button','Align other workspaces to All Data','chart-more');align.type='button';
+    align.addEventListener('click',()=>{
+      document.getElementById('periodPreset').value='all';document.getElementById('compareEnabled').checked=false;
+      configureDates();scope={current:null,comparison:null};refreshPeriod();
+      document.getElementById('strategicWorkspaceHeading').focus();
+    });
+    add(section,align);
+  } else add(section,el('p','Other analytics are also set to All Data. Strategic evidence remains fixed; no comparison is used.'));
+  add(target,section);
+}
 function activateWorkspace(key, focus = true) {
   if (!workspaceViews.has(key)) key = 'executive-summary';
   const results = document.getElementById('resultsExperience');
@@ -1904,6 +1922,7 @@ function activateWorkspace(key, focus = true) {
     if(strategic && root.mountStrategicWorkspace) root.mountStrategicWorkspace(target,snapshot,strategic,{publicDemo,reviewExport});
     else target.textContent='Reconciled Strategic Intelligence evidence unavailable.';
   }
+  if(key==='strategic-intelligence')renderStrategicScope();
   document.getElementById('reportingPeriodToolbar').hidden = !showReporting;
   workspaceDates.hidden = !showReporting;
   document.getElementById('resultsDatasetStatus').hidden = showReporting;
@@ -2019,6 +2038,7 @@ function refreshPeriod() {
 
   const activeVisual = document.querySelector('[data-visual][aria-pressed="true"]')?.dataset.visual || 'sentiment';
   data = presentation.project(fixture, languageConfig, scope); records = data.records;
+  if(activeWorkspace==='strategic-intelligence')renderStrategicScope();
   document.getElementById('downloadReportButton').disabled = !data.summary.total || institutional && !reviewExport;
   closeEvidence(false);
   for (const id of ['summaryMetrics', 'distribution', 'trendsPanel', 'movementPanel', 'emergingPanel', 'migrationPanel', 'needsPanel', 'journeyPanel'])

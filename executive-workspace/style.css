@@ -2987,3 +2987,8 @@ details[open] > .journey-v2-impact-summary .journey-v2-impact-chevron { transfor
 .journey-v2-measure.journey-v2-resolution-coverage strong{color:var(--navy)}
 .journey-v2-outcome-confirmed{margin-bottom:2px}
 .journey-v2-success-preview{border-top:1px solid #d8e3e9;padding-top:9px;margin-top:10px}
+
+.strategic-scope-notice{margin:10px 0 18px;padding:14px 18px;border:1px solid #cfdce4;border-left:3px solid #567b92;border-radius:4px;background:#f4f7fa;color:var(--navy)}
+.strategic-scope-notice h3{font-size:16px;margin:0 0 6px}
+.strategic-scope-notice p{font-size:13px;margin:4px 0;line-height:1.5}
+.strategic-scope-notice .chart-more{white-space:normal;text-align:left;min-height:40px}

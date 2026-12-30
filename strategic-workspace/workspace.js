@@ -126,7 +126,7 @@
   }
 
   function overview(model, snapshot) {
-    const labels = ['Identified opportunities', institutional ? 'Draft leadership actions' : 'Approved leadership actions', 'Scheduled initiatives', 'Deferred proposals'];
+    const labels = ['Evidence-backed opportunities', institutional ? 'Current draft approvals' : 'Current simulated approvals', 'Scheduled in latest release', 'Deferred proposals'];
     const state = snapshot || planning.snapshot();
     const summary = summaryMetrics(model, state);
     const context = state.contexts.at(-1);
@@ -137,7 +137,7 @@
         node('p', { class: 'institution' }, model.context.institution),
         node('p', { class: 'executive-note' }, institutional ? 'Institutional feedback · Human-authored planning drafts' : 'Fabricated feedback · Human-entered illustrative planning decisions')),
       node('dl', { class: 'periods', 'aria-label': 'Reporting periods' },
-        field('Current period', range(model.evidenceReceipt.current)),
+        field('Fixed evidence period', range(model.evidenceReceipt.current)),
         field('Comparison period', range(model.evidenceReceipt.comparison))),
       cards(labels.map((label, index) => [label, String(summary[index])]), 'summary-metrics'),
       ...(!snapshot ? [node('details', { class: 'institution-details' },
@@ -160,6 +160,8 @@
             planning.opportunityBadge(item, snapshot || planning.snapshot())),
           node('h3', {}, item.title),
           node('p', { class: 'card-evidence' }, supportSummary(item)),
+          node('p', {class:'card-question'}, item.question),
+          node('p', {class:'card-limitation'}, 'Investigation proposed; root cause and business impact remain unvalidated.'),
           node('p', { class: 'card-next' }, snapshot
             ? snapshot.cases[item.id].proposals.at(-1)?.data.name ?? 'Review evidence and record strategic relevance.'
             : item.next),
@@ -174,6 +176,7 @@
     const timeline=window.STRATEGIC_PLANNING.timeline(latest.items);
     const unscheduled=latest.items.filter(item=>item.proposal.timing==='Unscheduled');
     return node('section',{id:'roadmap'},titled('Strategic roadmap',(institutional ? 'Read-only view of draft roadmap v' : 'Read-only view of released simulated roadmap v')+latest.revision),
+      ...(latest.items.some(item=>!planning.snapshot().available.some(row=>row.id===item.id&&row.revision===item.revision))?[paragraph('Historical release retained. Changed planning inputs require fresh review for a new release.')]:[]),
       ...(timeline.scheduled.length ? [planningTimeline(timeline)] : [paragraph('No scheduled initiatives in this release.')]),
       block('Released · unscheduled',...(unscheduled.length ? unscheduled.map(item=>paragraph(item.proposal.name+' · '+item.proposal.owner)) : [paragraph('No items in this section.')])),
       paragraph('Release decision: '+latest.actor+' · '+latest.rationale));
@@ -319,7 +322,7 @@
     const message = node('p', { class: 'save-notice', role: 'status', tabindex: '-1', hidden: '' });
     const currentBadge = node('span', { id: 'current-decision' });
     function refreshBadge() {
-      currentBadge.replaceChildren(interactive ? planning.opportunityBadge(item, planning.snapshot()) : status(item));
+      currentBadge.replaceChildren(planning.opportunityBadge(item, planning.snapshot()));
     }
     function refreshWorkflow() {
       if (interactive) workflow.replaceChildren(planning.progress(item, planning.snapshot(), navigate));

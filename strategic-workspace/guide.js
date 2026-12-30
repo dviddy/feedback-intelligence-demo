@@ -31,8 +31,9 @@
     if (staleInvestigation) flags[2] = 'Review required';
     if (staleDraft) flags[3] = 'Review required';
 
-    // Existing approvals and releases remain complete even while institutional inputs are reviewed.
-    if (decision) {
+    // Historical approvals/releases are immutable, but only current approved revisions can be newly released.
+    const releaseEligible=snapshot.available.some(row=>row.id===item.id&&row.revision===proposal?.revision);
+    if (decision && (decision.action!=='approve'||releaseEligible)) {
       flags[3] = 'Complete';
       flags[4] = decision.measureRevision ? 'Complete' : 'Optional';
       flags[5] = decision.action === 'approve' ? 'Complete' : 'Not applicable';

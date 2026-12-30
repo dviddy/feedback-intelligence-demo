@@ -75,3 +75,13 @@ Next: ER.5 journey outcome-coverage and friction-specific ranking, keeping exist
 - Actual desktop/mobile browser rendering, PDF layout review, broader semantic classification audit and private analyzer baseline reconciliation remain YELLOW. No deployment, main merge, or private changes.
 
 Next: ER.6 Strategic Intelligence scope alignment, decision-ready recommendations and roadmap state; ER.7 report enhancements and ER.8 private parity/release gates.
+
+## ER.6 strategic decision governance checkpoint — 2026-12-29
+
+- Strategic opportunities remain bound to the fixed reconciled whole-dataset receipt; no filtered metrics are silently substituted, and no existing planning session or release is remounted when reporting dates change. Scope notice shows whole-dataset inventory and current analytics dates/count, including comparison when present. Explicit alignment changes other analytics to All Data and clears comparison; strategic planning itself remains fixed.
+- Opportunity cards expose the existing leadership question and unvalidated cause/business impact; no automatic institutional priority, return estimate or approval. Structured observed counts reconcile three actual evidence opportunities: 92/5,000 established transfer failure, 20/5,000 provisional wallet enrollment, 222/1,868 historical digital-touchpoint migration. Denominators differ and should not be ranked as comparable rates.
+- Current approval and new-release eligibility now require the exact latest approved proposal, context, selected assessment, investigation and measurement revisions. A later context, investigation, assessment or draft removes the old revision from new release candidates without modifying historical approvals, releases or their pinned reports. The guide, badges, roadmap sections and overview acknowledge historical/review-required status rather than suggesting stale approval can be reused. Public approvals are explicitly simulated; institutional approvals are drafts requiring outside review. Fresh session remains empty of decisions/releases.
+- 36/36 focused and integration tests passed: actual public startup and strategic receipt, full human-authored synthetic planning lifecycle, stale context/new draft/new investigation gates, immutability of prior reports/releases, and actual scope notice click harness. All prior 32 tests passed. No data, journey engine, report exporter or dependencies changed. Real desktop/mobile browser and strategic print layout remain unverified, and private server-side governance parity must be reconciled before deployment.
+- No main merge or live/private updates.
+
+Next: ER.7 executive report visuals and concise leadership decision brief; ER.8 full private parity and release validation.
