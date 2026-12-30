@@ -30,3 +30,15 @@ Owner approved staged executive readiness enhancements on 2026-12-29. Public dem
 5. Strategic walkthrough roadmap and scope reconciliation, human-assessed prioritization; preserve actual approval states.
 6. Executive brief and comprehensive report; preserve approved export controls and no fabricated CSAT/CES.
 7. Full public/private parity, data handling and production release validation. No paid services.
+
+## ER.2 analytical validation checkpoint — 2026-12-29
+
+- Reconstructed exact branch source and annual fixture; confirmed all four protected Journey V2 hashes match the baseline. No fixture modification.
+- 14/14 focused and integration Node tests passed. The 5,000 distinct annual records reconcile all 48 monthly chart points to their exact numerator and denominator record IDs, including selected partial months and empty ranges. The 90-day shortcut reconciles 1,310 current and 1,253 previous records.
+- Exercised chart click handlers against a minimal DOM harness (not a browser), period selection, selected-scope evidence, report adapter and PDF byte generation in both scopes. Annual report generated 14 pages; visual layout not reviewed. Six annual linked journeys qualify; narrower scope retains insufficient-evidence behavior.
+- Fixed stale evidence on metric change and restored default chart metric on reset.
+- Confirmed source fixture record JH-SYN-2671 has a positive Branch account-options comment but Fee Explanation trend and established membership. This is a source-level discrepancy; prevalence and live-classifier impact are not yet established. No classification changed.
+- Desktop/mobile visual and real-browser functional checks remain YELLOW: the local Chromium executable was unavailable and the cloud browser could not reach the preview. Do not treat the harness as visual acceptance.
+- Private analyzer baseline reconciliation and shared-engine parity remain pending. No production deployment or main-branch merge.
+
+Next: ER.3 classification/coverage audit and actual desktop/mobile visual acceptance before release.

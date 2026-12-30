@@ -566,7 +566,7 @@ function renderMonthlyTrend() {
     series.undated?`${format(series.undated)} undated feedback records excluded from the monthly chart.`:''
   ].filter(Boolean).join(' '),'row-meta'));
   const controls=el('div',null,'executive-monthly-controls');controls.setAttribute('role','group');controls.setAttribute('aria-label','Monthly trend measure');
-  metrics.forEach((metric,i)=>{const button=el('button',metric.label);button.type='button';button.setAttribute('aria-pressed',String(i===monthlyMetric));button.addEventListener('click',()=>{monthlyMetric=i;renderMonthlyTrend();target.querySelectorAll('.executive-monthly-controls button')[i].focus();});add(controls,button);});
+  metrics.forEach((metric,i)=>{const button=el('button',metric.label);button.type='button';button.setAttribute('aria-pressed',String(i===monthlyMetric));button.addEventListener('click',()=>{if(monthlyMetric!==i)closeEvidence(false);monthlyMetric=i;renderMonthlyTrend();target.querySelectorAll('.executive-monthly-controls button')[i].focus();});add(controls,button);});
   const metric=metrics[monthlyMetric],chart=el('div',null,'executive-monthly-chart');chart.dataset.metric=metric.field+'-'+metric.value;chart.setAttribute('role','group');chart.setAttribute('aria-label',metric.label+' by month, baseline zero');
   const frame=el('div',null,'executive-monthly-scroll');
   series.buckets.forEach(bucket=>{
@@ -2071,6 +2071,7 @@ document.getElementById('newAnalysisButton').addEventListener('click', () => {
   showBreakdown(false);
   clearFeedbackFilters();
   feedbackSort.value = 'newest';
+  monthlyMetric = 0;
   scope = defaultScope();
   document.getElementById('periodPreset').value = 'all';
   document.getElementById('compareEnabled').checked = false;
