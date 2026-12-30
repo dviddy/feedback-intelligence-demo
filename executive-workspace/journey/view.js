@@ -926,16 +926,28 @@
     return section;
   }
 
+  // Full-cohort confirmation and known-outcome share answer different questions.
+  function outcomeCoverage(dimension, knownValue, episodes) {
+    const total=episodes.value, known=dimension.knownCount.value, confirmed=dimension.buckets[knownValue].count;
+    return {total,known,confirmed,notKnown:total-known,share:dimension.buckets[knownValue].share};
+  }
   function outcomePanel(title, dimension, knownValue, episodes, evidence) {
     const panel = node('section', undefined, 'journey-v2-outcome-panel');
     panel.dataset.outcome = knownValue;
     panel.append(node('h6', title));
-    const share = dimension.buckets[knownValue].share;
-    panel.append(evidence.control(`${title} share`, share, [
-      node('strong', valueText(share)), node('span', ratioText(share, 'known outcomes')),
-    ], 'journey-v2-outcome-share'));
+    const coverage = outcomeCoverage(dimension, knownValue, episodes);
+    const {confirmed,share,total,known,notKnown} = coverage;
+    panel.append(evidence.control(`${title} confirmed count`, confirmed, [
+      node('strong', `${valueText(confirmed)} of ${countText(total)}`), node('span','selected journeys confirmed'),
+    ], 'journey-v2-outcome-share journey-v2-outcome-confirmed'));
+    panel.append(evidence.control(`${title} known outcomes`, dimension.knownCount, [
+      node('span', `${countText(known)} of ${countText(total)} outcomes known · ${countText(notKnown)} not known`),
+    ], 'journey-v2-executive-value'));
+    panel.append(evidence.control(`${title} known-outcome share`, share, [
+      node('span', `Among known outcomes only: ${valueText(share)} (${ratioText(share, 'known outcomes')})`),
+    ], 'journey-v2-executive-value'));
     panel.append(evidence.control(`${title} distribution population`, episodes, [
-      node('span', `Distribution across all ${valueText(episodes)} selected journeys`),
+      node('span', `View all ${valueText(episodes)} selected journeys`),
     ], 'journey-v2-executive-value'));
 
     const rows = [...Object.entries(dimension.buckets).map(([key, item]) => [key, item.count]),
@@ -980,7 +992,7 @@
 
   function journeyOutcomes(journey, evidence) {
     const section = node('section', undefined, 'journey-v2-executive-section journey-v2-outcomes');
-    section.append(node('h5', 'Journey Outcomes'));
+    section.append(node('h5', 'Journey Outcomes'), node('p','Confirmed counts use the entire selected cohort. The known-only shares exclude unrecorded, unknown, conflicting and unavailable-at-cutoff outcomes; missing evidence does not establish failure or success.','journey-v2-note'));
     const { objectiveCompletion, issueResolution, closureState, exitDisposition, workaroundUse } = journey.outcomes;
     const grid = node('div', undefined, 'journey-v2-executive-grid');
     grid.append(outcomePanel('Objective Achievement', objectiveCompletion, 'achieved', journey.population.episodes, evidence),
@@ -1529,7 +1541,7 @@
     }
 
     disclosure.append(impactSummary('Financial Impact Scenario', 'Explore potential cost avoidance using your own assumptions.'),
-      node('p', 'Hypothetical scenario using your assumptions. Enter the monthly volume of assisted contacts eligible for the scenario.',
+      node('p', 'Hypothetical scenario using your assumptions. Enter the institution’s verified monthly volume of eligible assisted contacts; do not extrapolate the selected journey sample into a monthly estimate.',
         'journey-v2-note'), fields, reset, status, resultsList,
       node('p', 'Gross cost avoidance is hypothetical. Realized savings may differ, and implementation costs are excluded. Annual estimates assume constant monthly contact volume, cost per contact and reduction. Proposed improvements do not guarantee the entered reduction.',
         'journey-v2-note'));
@@ -1572,6 +1584,8 @@
       owner.append(node('dt', 'Suggested owner'), node('dd', recommendation.suggestedBusinessOwner));
       metadata.append(evidenceCounts, owner);
       item.append(quotation, metadata, node('p', qualificationText, 'journey-v2-note'));
+      const measures = recommendation.suggestedSuccessMeasures.map(row=>row.label);
+      if(measures.length) item.append(node('p', 'Measures to validate: '+measures.join(' · '), 'journey-v2-note journey-v2-success-preview'));
 
       const actions = node('div', undefined, 'journey-v2-opportunity-actions');
       const details = node('details', undefined, 'journey-v2-opportunity-details');
@@ -1637,15 +1651,15 @@
     header.append(headingRow, context, node('p', 'Explicit linked synthetic evidence · Feedback already included in the analysis total', 'journey-v2-note'));
     const measures = node('div', undefined, 'journey-v2-measures');
     measures.setAttribute('aria-label', 'Executive journey measures');
-    const resolution = journey.outcomes.issueResolution.buckets.resolved.share;
-    for (const [label, metric, detail, tone] of [
+    const resolution = outcomeCoverage(journey.outcomes.issueResolution,'resolved',journey.population.episodes);
+    for (const [label, metric, detail, tone, display] of [
       ['Member Journeys', journey.population.episodes, 'Linked synthetic journeys', ''],
       ['Interactions', journey.population.interactions, 'Recorded journey observations', ''],
       ['High Effort', journey.highEffortShare, ratioText(journey.highEffortShare, 'classified interactions'), ' journey-v2-effort-high'],
-      ['Issue Resolution', resolution, ratioText(resolution, 'known outcomes'), ' journey-v2-resolution'],
+      ['Confirmed Issue Resolution', resolution.confirmed, `${countText(resolution.known)} of ${countText(resolution.total)} outcomes known · ${countText(resolution.notKnown)} not known. Known-only rate: ${valueText(resolution.share)}`, ' journey-v2-resolution-coverage', `${valueText(resolution.confirmed)} / ${countText(resolution.total)}`],
     ]) {
       measures.append(evidence.control(label, metric, [
-        node('span', label, 'journey-v2-measure-label'), node('strong', valueText(metric)),
+        node('span', label, 'journey-v2-measure-label'), node('strong', display ?? valueText(metric)),
         node('small', detail),
       ], `journey-v2-measure${metric.availability === 'available' ? tone : ''}`));
     }

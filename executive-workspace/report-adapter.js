@@ -15,6 +15,11 @@
 
   function journeySection({ journey, period, opportunity, scenario }) {
     const { population, outcomes, assistance, attempts, channelChanges, timeToResolution } = journey;
+    const outcomeSummary = (label, dimension, value) => {
+      const total=population.episodes.value, known=dimension.knownCount.value;
+      const confirmed=dimension.buckets[value].count.value;
+      return `${label}: ${confirmed} of ${total} selected journeys confirmed; ${known} of ${total} outcomes known, ${total-known} not known. Known-only share: ${ratio(dimension.buckets[value].share, 'known outcomes')}.`;
+    };
     const stages = journey.stages.map(stage => {
       const metric = stage.sentimentIndex;
       const index = metric.availability !== 'available' ? 'Unavailable'
@@ -55,7 +60,8 @@
       overview: [
         `${count(population.episodes)} member journeys; ${count(population.interactions)} recorded interactions.`,
         `High effort: ${ratio(journey.highEffortShare, 'classified interactions')}.`,
-        `Objective achievement: ${ratio(outcomes.objectiveCompletion.buckets.achieved.share, 'known outcomes')}. Issue resolution: ${ratio(outcomes.issueResolution.buckets.resolved.share, 'known outcomes')}.`,
+        outcomeSummary('Objective achievement',outcomes.objectiveCompletion,'achieved'),
+        outcomeSummary('Issue resolution',outcomes.issueResolution,'resolved'),
       ],
       stages, friction, operations,
       improvement: recommendation ? {

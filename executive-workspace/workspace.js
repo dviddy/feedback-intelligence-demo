@@ -1096,16 +1096,15 @@ function renderMemberJourney(journey, target) {
   add(table, body); add(scroll, table); add(target, scroll);
 }
 function setJourneySelection(panel, frictionTarget, frictionChoices) {
-  // Rank recurring experiences before checking lifecycle eligibility; never silently substitute.
-  const candidates = [...data.established, ...data.emerging.filter(row => row.count >= 2)]
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-  const pickerCandidates = [...data.establishedPresence, ...data.emerging]
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  // Rank distinct friction-bearing feedback before checking linked journey eligibility.
+  const pickerCandidates = data.journeyFriction;
+  const candidates = pickerCandidates.filter(row=>row.frictionCount>=2);
   const preview = window.DemoJourneyPreview;
   const provenance = preview ? null : journeyModel.project(journeyFixture, scope.current);
   const appliedRange = scope.current;
   let previewScope;
   let previewFailed = false;
+  let allDataPreview;
   const limitedEvidence = preview ? el('div') : null;
   function preparePreview() {
     try { previewScope = preview.prepare(appliedRange); }
@@ -1128,7 +1127,8 @@ function setJourneySelection(panel, frictionTarget, frictionChoices) {
   }
   let mode = '3'; let selected = new Set(); let search = '';
   const section = el('section', undefined, preview ? 'journey-selection journey-v2-selection' : 'journey-selection'); section.setAttribute('aria-label', 'Pain-point journey selection');
-  add(section, el('h3', preview ? 'Create Member Journey Maps' : 'Create Journey Maps From'));
+  add(section, el('h3', preview ? 'Create Member Journey Maps' : 'Create Journey Maps From'),
+    el('p', 'Ranked by distinct feedback records with negative sentiment or high effort. Each record counts once; two friction records are required for automatic ranking. Supporting feedback may also contain positive or neutral observations.', 'panel-intro'));
   if (!preview) add(section, el('p', 'Linked episodes and interactions are unavailable. Saved experience friction maps are available separately where supported.', 'panel-intro'));
   const controls = el('div', undefined, 'journey-modes'); controls.setAttribute('role', 'group'); controls.setAttribute('aria-label', 'Journey selection mode');
   const content = el('div'); content.id = 'painPointSelection';
@@ -1137,6 +1137,16 @@ function setJourneySelection(panel, frictionTarget, frictionChoices) {
   const generate = el('button', 'Generate Journey Maps →', 'pain-point-generate'); generate.type = 'button'; generate.disabled = true;
   generate.setAttribute('aria-describedby', 'journeyEligibilityNote');
   const note = el('p', institutional ? 'Linked member journeys require explicit source metadata. Unavailable journeys remain visible; feedback-based friction maps use the available evidence.' : 'Supported experiences use separate synthetic journey evidence. Analysis rankings and totals are unchanged. Unavailable experiences remain visible and are not replaced.', 'panel-intro'); note.id = 'journeyEligibilityNote';
+  const scopeOption = el('div', undefined, 'journey-scope-option'); scopeOption.hidden = true;
+  const scopeMessage = el('p', undefined, 'row-meta');
+  const broaden = el('button', 'Switch all workspaces to All Data', 'chart-more'); broaden.type = 'button';
+  broaden.addEventListener('click', () => {
+    document.getElementById('periodPreset').value = 'all';
+    document.getElementById('compareEnabled').checked = false;
+    configureDates(); scope = {current:null, comparison:null}; refreshPeriod();
+    document.getElementById('journeySectionHeading').focus();
+  });
+  add(scopeOption, scopeMessage, broaden);
   const count = el('p', undefined, 'row-meta'); count.id = 'journeySelectionCount';
   if (preview) count.setAttribute('aria-live', 'polite');
   const output = el('section', undefined, 'generated-member-journeys'); output.id = 'painPointJourneyOutput'; output.hidden = true; output.setAttribute('aria-label', 'Generated Journey Maps');
@@ -1151,7 +1161,21 @@ function setJourneySelection(panel, frictionTarget, frictionChoices) {
   const update = () => {
     const amount = mode === 'custom' ? selected.size : Math.min(Number(mode), candidates.length);
     count.textContent = mode === 'custom' ? `Selected: ${amount} of 5` : `${amount} highest-ranked pain points · selected-period evidence`;
-    const supportedCount = selection().filter(isSupported).length;
+    const chosen = selection();
+    const supportedCount = chosen.filter(isSupported).length;
+    const rankedSupported = candidates.filter(isSupported).length;
+    document.getElementById('journeySummary').textContent = preview
+      ? `${format(candidates.length)} recurring friction experiences · ${previewScope ? format(rankedSupported)+' with qualified linked maps' : previewFailed ? 'linked map evidence unavailable' : 'checking linked map coverage'}`
+      : `${format(candidates.length)} recurring friction experiences · ${format(rankedSupported)} with supported maps`;
+    scopeOption.hidden = true;
+    if (previewScope && appliedRange && chosen.some(row=>!isSupported(row))) {
+      try { allDataPreview ??= preview.prepare(null); } catch { /* No broadened coverage claim without a projection. */ }
+      const broader = chosen.filter(row=>!isSupported(row)&&allDataPreview?.eligibility(row.id).supported).length;
+      if(broader){
+        scopeMessage.textContent = `${broader} of the selected unavailable experiences qualify in the full dataset. This changes the reporting period for every workspace, clears comparison and re-ranks journeys. No dates are changed automatically.`;
+        scopeOption.hidden = false;
+      }
+    }
     if (preview) count.textContent = mode === 'custom'
       ? `${supportedCount} selected · Choose up to 5 available experiences`
       : `${supportedCount} of ${amount} ranked experiences available to map`;
@@ -1160,7 +1184,7 @@ function setJourneySelection(panel, frictionTarget, frictionChoices) {
     if (limitedEvidence) limitedEvidence.replaceChildren(...(previewScope?.limitedEvidence(pickerCandidates.map(row => row.id)) ?? []));
     note.textContent = preview
       ? (previewFailed ? 'Journey evidence could not load.' : previewScope
-        ? (supportedCount ? 'Generated journeys are included in the Executive Report.'
+        ? (supportedCount ? 'Generated journeys are included in the Executive Report. Unavailable ranked experiences are not replaced.'
           : mode === 'custom' ? 'Select an available experience to generate a map.' : 'No ranked experiences can be mapped in this period.')
         : 'Loading journey evidence…')
       : `${supportedCount} selected experiences have supported journeys. Linked journey metrics have their own cohort; these comments are already counted in the main feedback totals.`;
@@ -1175,10 +1199,11 @@ function setJourneySelection(panel, frictionTarget, frictionChoices) {
       const rankCell = el('td', rank, 'pain-point-rank');
       const name = el('th'); name.scope = 'row'; add(name, el('strong', experience.name));
       const amount = el('td', undefined, 'pain-point-records');
-      const evidence = evidenceAction(`View ${experience.count} supporting comments`, experience.name,
-        oneGroup(experience.recordIds, currentContext() + ' · selected pain-point evidence'));
+      const evidence = evidenceAction(`View ${experience.frictionCount} friction records and all ${experience.count} supporting comments`, experience.name,
+        [{label:'Friction records',recordIds:experience.frictionIds,context:currentContext()+' · negative sentiment or high effort'},
+        {label:'All supporting feedback',recordIds:experience.recordIds,context:currentContext()+' · experience membership'}]);
       evidence.setAttribute('aria-label', evidence.textContent); evidence.textContent = 'View comments';
-      add(amount, el('strong', format(experience.count)), evidence);
+      add(amount, el('strong', format(experience.frictionCount)),el('span',`of ${format(experience.count)} supporting records`,'row-meta'), evidence);
       const status = el('td'); add(status, el('span', experience.kind === 'Established' ? 'Established Trend' : 'Emerging Experience', 'pain-point-status'));
       const domain = el('td', experience.domain || 'Outside controlled taxonomy');
       const eligibility = el('td'); add(eligibility,
@@ -1211,16 +1236,17 @@ function setJourneySelection(panel, frictionTarget, frictionChoices) {
       });
       add(title, checkbox, el('strong', experience.name));
     }
-    add(article, title, el('p', preview ? `${experience.count} supporting feedback records`
-      : `${experience.kind === 'Established' ? 'Established Trend' : 'Emerging Experience'} · ${experience.count} supporting records · ${experience.domain || 'Outside controlled taxonomy'}`, 'row-meta'));
+    add(article, title, el('p', `${experience.frictionCount} friction records of ${experience.count} supporting feedback records`, 'row-meta'));
+    if(!preview) add(article,el('p',`${experience.kind} · ${experience.domain || 'Outside controlled taxonomy'}`,'row-meta'));
     if (!preview) add(article, el('p', `High effort: ${experience.recordIds.filter(id => byId.get(id).effort === 'High').length} records · High priority: ${experience.highPriorityCount} records`, 'row-meta'));
     add(article, el('p', availabilityLabel, available ? 'journey-supported' : 'journey-unavailable'),
       preview && !available ? previewAvailability(experience, qualification) : el('p', available
         ? (preview ? `${qualification.counts.episodeCount} linked journeys · ${qualification.counts.interactionCount} recorded interactions`
           : `${qualification.count} synthetic journey records across five ordered stages`)
         : 'Not enough interaction evidence to construct a reliable journey.', 'row-meta'),
-      evidenceAction(`View ${experience.count} supporting comments`, experience.name,
-        oneGroup(experience.recordIds, currentContext() + ' · selected pain-point evidence')));
+      evidenceAction(`View ${experience.frictionCount} friction records and all supporting feedback`, experience.name,
+        [{label:'Friction records',recordIds:experience.frictionIds,context:currentContext()+' · negative sentiment or high effort'},
+        {label:'All supporting feedback',recordIds:experience.recordIds,context:currentContext()+' · experience membership'}]));
     return article;
   };
   const renderList = () => {
@@ -1229,13 +1255,13 @@ function setJourneySelection(panel, frictionTarget, frictionChoices) {
       const scroll = el('div', undefined, 'pain-point-table-scroll'); scroll.tabIndex = 0; scroll.setAttribute('role', 'region'); scroll.setAttribute('aria-label', 'Ranked pain points; scroll horizontally to review columns');
       const table = el('table', undefined, 'pain-point-table'); add(table, el('caption', 'Ranked selected-period pain points'));
       const head = el('thead'); const headings = el('tr');
-      const columns = preview ? ['Rank', 'Experience', 'Supporting Feedback', 'Map Availability']
-        : ['Rank', 'Pain Point', 'Supporting Records', 'Status', 'Domain', 'Journey Map / Availability'];
+      const columns = preview ? ['Rank', 'Experience', 'Friction Records', 'Map Availability']
+        : ['Rank', 'Pain Point', 'Friction Records', 'Status', 'Domain', 'Journey Map / Availability'];
       for (const label of columns) { const cell = el('th', label); cell.scope = 'col'; add(headings, cell); }
       const body = el('tbody');
       for (const [i, experience] of candidates.slice(0, Number(mode)).entries()) add(body, card(experience, false, i + 1));
       add(head, headings); add(table, head, body); add(scroll, table); add(list, scroll);
-      if (!candidates.length) add(list, el('p', 'No recurring experiences are represented in this period.', 'empty-state'));
+      if (!candidates.length) add(list, el('p', 'No experience has two friction records in this period.', 'empty-state'));
     } else {
       const matches = pickerCandidates.filter(row => `${row.name} ${row.domain || ''}`.toLowerCase().includes(search.toLowerCase()));
       for (const kind of ['Established', 'Emerging']) {
@@ -1300,7 +1326,7 @@ function setJourneySelection(panel, frictionTarget, frictionChoices) {
   const action = el('div', undefined, 'journey-generation-action'); add(action, generate, note);
   add(section, controls, count, content);
   if (limitedEvidence) add(section, limitedEvidence);
-  add(section, action, status, output); add(panel, section); render();
+  add(section, scopeOption, action, status, output); add(panel, section); render();
   if (preview && !preview.isReady()) {
     preview.load().then(() => {
       if (section.isConnected) { preparePreview(); renderList(); update(); }
@@ -1314,9 +1340,8 @@ function setJourneys() {
   for (const [label, value] of [['Feedback Records', data.summary.total], ['Established Trends', data.summary.established], ['Emerging Experiences', data.summary.emerging], ['High Effort Records', data.summary.effort.High]]) {
     add(strip, add(el('div'), el('span', label, 'journey-kpi-label'), el('strong', format(value), 'journey-kpi-value')));
   }
-  document.getElementById('journeySummary').textContent = `${data.journeys.length} experiences ready for current-state journey review`;
   const panel = document.getElementById('journeyPanel');
-  if (!data.journeys.length) add(panel, el('p', 'No journey evidence is available in this period.', 'empty-state'));
+  if (!data.journeys.length && !window.DemoJourneyPreview) add(panel, el('p', 'No saved friction map evidence is available in this period.', 'empty-state'));
   const choices = el('div', undefined, 'journey-list');
   const target = el('div', undefined, 'journey-display'); target.id = 'journeyDisplay';
   for (const journey of data.journeys) {

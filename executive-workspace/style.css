@@ -2978,3 +2978,12 @@ details[open] > .journey-v2-impact-summary .journey-v2-impact-chevron { transfor
   .decision-matrix thead th{width:95px;min-width:95px;max-width:95px}
   #visualCanvas .decision-route-list .chart-label{flex-wrap:wrap;gap:4px}
 }
+
+/* Journey decision coverage: no favorable treatment for incomplete outcomes. */
+.journey-scope-option{margin:10px 0;padding:12px 14px;border:1px solid #d4e1e8;border-left:3px solid #5a8199;border-radius:4px;background:#f3f7fa}
+.journey-scope-option p{margin:0 0 4px;line-height:1.5}
+.journey-scope-option .chart-more{min-height:40px;white-space:normal;text-align:left}
+.journey-v2-selection .pain-point-records .row-meta{display:block;margin:3px 0;line-height:1.35}
+.journey-v2-measure.journey-v2-resolution-coverage strong{color:var(--navy)}
+.journey-v2-outcome-confirmed{margin-bottom:2px}
+.journey-v2-success-preview{border-top:1px solid #d8e3e9;padding-top:9px;margin-top:10px}

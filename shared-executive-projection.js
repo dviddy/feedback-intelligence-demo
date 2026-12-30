@@ -69,6 +69,16 @@
             routes:[...routes.values()].sort((a,b)=>b.recordIds.length-a.recordIds.length||
                 a.origin.localeCompare(b.origin)||a.destination.localeCompare(b.destination)),migratedIds,pairedIds};
     }
+    // Rank only distinct selected feedback with observed negative sentiment or high effort.
+    // High priority alone and positive/low-effort comments are not proof of friction.
+    function journeyFriction(records, experiences) {
+        const lookup=new Map(records.map(row=>[row.id,row]));
+        return experiences.map(exp=>{
+            const recordIds=distinct(exp.recordIds).filter(id=>lookup.has(id));
+            const frictionIds=recordIds.filter(id=>{const row=lookup.get(id);return row.sentiment==='Negative'||row.effort==='High';});
+            return {...exp,recordIds,count:recordIds.length,frictionIds,frictionCount:frictionIds.length};
+        }).filter(exp=>exp.frictionCount>0).sort((a,b)=>b.frictionCount-a.frictionCount||a.name.localeCompare(b.name));
+    }
     function project(snapshot, _language, scope = { current: null, comparison: null }) {
         validateScope(scope);
         const records = time.selectPeriod(snapshot.records, range(scope.current)).records;
@@ -129,7 +139,7 @@
             return {...j,stages,supportingRecordCount:distinct(stages.flatMap(s=>s.recordIds)).length};
         }).filter(j=>j.supportingRecordCount);
         const unclassified=snapshot.unclassified.filter(s=>selected.has(s.recordId));
-        return {decisionVisuals:decisionVisuals(records,prior,movement),meta:snapshot.meta,classificationReview:snapshot.synthetic===true?snapshot.classificationReview:undefined,records,scope,establishedPresence,established,topTrends:established,emerging,movement,comparisonAvailable,
+        return {journeyFriction:journeyFriction(records,experiences),decisionVisuals:decisionVisuals(records,prior,movement),meta:snapshot.meta,classificationReview:snapshot.synthetic===true?snapshot.classificationReview:undefined,records,scope,establishedPresence,established,topTrends:established,emerging,movement,comparisonAvailable,
             periodTotals:{current:records.length,comparison:prior.length},
             summary:{total:records.length,sentiment:countBy('sentiment',['Positive','Neutral','Negative']),effort:countBy('effort',['Low','Medium','High']),
                 priority:countBy('priority',['Low','Medium','High']),eligibleDigital:eligible.length,migrated:migrated.length,established:established.length,emerging:emerging.length},
@@ -164,6 +174,6 @@
         }
         return {buckets,undated:bounds.undatedRecordCount,earlier:visible-first};
     }
-    const api={project,validateScope,previous,monthlyTrend,trendDimensions,decisionVisuals};
+    const api={project,validateScope,previous,monthlyTrend,trendDimensions,decisionVisuals,journeyFriction};
     if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.SharedExecutiveProjection=api;
 })(globalThis);
