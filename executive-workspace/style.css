@@ -3050,3 +3050,15 @@ details[open] > .journey-v2-impact-summary .journey-v2-impact-chevron { transfor
 .summary-section #executivePerspectiveEvidence { display:flex; flex-wrap:wrap; align-items:center; column-gap:20px; row-gap:4px; }
 .summary-section #executivePerspectiveEvidence > .evidence-action { min-width:0; max-width:100%; text-align:left; white-space:normal; }
 .summary-section #executivePerspectiveEvidence > p { flex:0 0 100%; min-width:0; }
+
+/* Fit every touchpoint into the actual available desktop workspace. Keep the
+   original minimum-width scrollable table on narrower screens. */
+.decision-matrix-scroll { container-type:inline-size; }
+@container (min-width:1050px) {
+  .decision-matrix { width:100%; min-width:0; table-layout:fixed; }
+  .decision-matrix thead th { width:auto; min-width:0; max-width:none; font-size:12px; }
+  .decision-matrix tr > th:first-child { width:14%; min-width:0; max-width:none; }
+  .decision-matrix th, .decision-matrix td { padding:4px; }
+  .decision-cell { min-width:0; padding:3px 1px; }
+  .decision-cell span { white-space:normal; overflow-wrap:anywhere; }
+}
