@@ -3045,3 +3045,8 @@ details[open] > .journey-v2-impact-summary .journey-v2-impact-chevron { transfor
 .report-format-label{display:flex;flex-direction:column;gap:3px;font-size:12px;min-width:145px;color:var(--muted)}
 .report-format-label select{max-width:100%;font:inherit}
 .report-format-label[hidden]{display:none}
+
+/* Keep tied headline evidence actions distinct at every viewport width. */
+.summary-section #executivePerspectiveEvidence { display:flex; flex-wrap:wrap; align-items:center; column-gap:20px; row-gap:4px; }
+.summary-section #executivePerspectiveEvidence > .evidence-action { min-width:0; max-width:100%; text-align:left; white-space:normal; }
+.summary-section #executivePerspectiveEvidence > p { flex:0 0 100%; min-width:0; }
